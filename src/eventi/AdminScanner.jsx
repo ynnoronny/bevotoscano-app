@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { online, tuttiGliAttori, aggiornaAttori, tutteLeNotizie, aggiornaNotizia, registroScanner, salvaRegola } from "./api.js";
 import { fmtData } from "./shared.js";
-import { siglaProvincia } from "../province.js";
+import { siglaProvincia, provinciaDi } from "../province.js";
 import Link from "../Link.jsx";
 import { cantinaPercorso } from "../seo.js";
 import { trovaCantina, DIMENSIONI } from "../fasce.js";
@@ -34,6 +34,46 @@ function Schede({ voci, valore, onCambia, conta }) {
   );
 }
 
+// ---------- Ordinamento delle liste ----------
+
+// "Az. Agr. Rossi" e "rossi" vanno vicini: confronto all'italiana, senza badare a maiuscole e accenti;
+// chi non ha il dato (comune, volumi…) finisce sempre in fondo, in qualunque verso si ordini.
+const testo = (x) => String(x || "").trim();
+const perTesto = (campo, verso = 1) => (x, y) => {
+  const a = testo(campo(x)), b = testo(campo(y));
+  if (!a || !b) return !a - !b;
+  return verso * a.localeCompare(b, "it", { sensitivity: "base", numeric: true });
+};
+const perNumero = (campo, verso = 1) => (x, y) => {
+  const a = campo(x), b = campo(y);
+  if (a == null || b == null) return (a == null) - (b == null);
+  return verso * (a - b);
+};
+const poi = (...regole) => (x, y) => { for (const r of regole) { const v = r(x, y); if (v) return v; } return 0; };
+const perNome = perTesto((a) => a.nome);
+
+// la scelta resta anche ricaricando la pagina (se il browser lo permette)
+function useOrdine(chiave, iniziale) {
+  const [v, setV] = useState(() => { try { return localStorage.getItem(chiave) || iniziale; } catch { return iniziale; } });
+  return [v, (n) => { setV(n); try { localStorage.setItem(chiave, n); } catch {} }];
+}
+function SceltaOrdine({ voci, valore, onCambia }) {
+  return (
+    <select className="input" aria-label="Ordina per" value={valore} onChange={(e) => onCambia(e.target.value)}>
+      {Object.entries(voci).map(([k, [l]]) => <option key={k} value={k}>↕ {l}</option>)}
+    </select>
+  );
+}
+
+const ORDINI_ATTORI = {
+  recenti: ["aggiunte di recente", perTesto((a) => a.creato, -1)],
+  vecchie: ["aggiunte per prime", perTesto((a) => a.creato)],
+  az: ["nome A → Z", perNome],
+  za: ["nome Z → A", perTesto((a) => a.nome, -1)],
+  comune: ["comune A → Z", poi(perTesto((a) => a.comune), perNome)],
+  provincia: ["provincia", poi(perTesto((a) => provinciaDi(a.comune)), perTesto((a) => a.comune), perNome)],
+};
+
 // ---------- Cantine ed enoteche (scanner_attori) ----------
 
 export function Attori({ onEsci }) {
@@ -46,6 +86,7 @@ export function Attori({ onEsci }) {
   const [soloSito, setSoloSito] = useState(false);
   const [quante, setQuante] = useState(40);
   const [lavoro, setLavoro] = useState(false);
+  const [ordine, setOrdine] = useOrdine("admin-ordine-archivio", "recenti");
 
   const carica = () => tuttiGliAttori().then(setLista).catch((e) => { setLista([]); errore(e, onEsci, setErr); });
   useEffect(() => { carica(); }, []);
@@ -53,7 +94,7 @@ export function Attori({ onEsci }) {
   const q = cerca.trim().toLowerCase();
   const filtrate = useMemo(() => (lista || []).filter((a) => a.stato === stato
     && (!origine || a.origine === origine) && (!tipo || a.tipo === tipo) && (!soloSito || a.sito)
-    && (!q || `${a.nome} ${a.comune || ""}`.toLowerCase().includes(q))), [lista, stato, origine, tipo, soloSito, q]);
+    && (!q || `${a.nome} ${a.comune || ""}`.toLowerCase().includes(q))).sort((ORDINI_ATTORI[ordine] || ORDINI_ATTORI.recenti)[1]), [lista, stato, origine, tipo, soloSito, q, ordine]);
   const conta = (st) => (lista || []).filter((a) => a.stato === st).length;
 
   const cambia = async (ids, campi) => {
@@ -82,6 +123,7 @@ export function Attori({ onEsci }) {
           <option value="">Tutti i tipi</option>
           {Object.entries(TIPI_ATTORE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
+        <SceltaOrdine voci={ORDINI_ATTORI} valore={ordine} onCambia={(o) => { setOrdine(o); setQuante(40); }} />
         <label className="admin-check"><input type="checkbox" checked={soloSito} onChange={(e) => setSoloSito(e.target.checked)} /> Solo con sito</label>
       </div>
       {err && <p className="error">{err}</p>}
@@ -162,6 +204,8 @@ export function Qualificate({ onEsci }) {
   const [fascia, setFascia] = useState("");
   const [lavoro, setLavoro] = useState(false);
   const [quante, setQuante] = useState(30);
+  const [cerca, setCerca] = useState("");
+  const [ordine, setOrdine] = useOrdine("admin-ordine-qualificate", "ricerca");
 
   const carica = () => tuttiGliAttori().then(setLista).catch((e) => { setLista([]); errore(e, onEsci, setErr); });
   useEffect(() => { carica(); }, []);
@@ -178,12 +222,28 @@ export function Qualificate({ onEsci }) {
   const taglia = (x, [a, b]) => (x <= a ? "piccola" : x <= b ? "media" : "grande");
   const fasciaDi = (a) => (a.ettari != null ? taglia(Number(a.ettari), soglia.ettari) : a.bottiglie != null ? taglia(a.bottiglie, soglia.bottiglie) : "");
   const NOME_FASCIA = { piccola: "Piccola", media: "Media", grande: "Grande" };
+  // per la dimensione: prima la fascia (grande, media, piccola), dentro la fascia gli ettari o le bottiglie
+  const RANGO = { grande: 3, media: 2, piccola: 1 };
+  const misura = (a) => (fasciaDi(a) ? RANGO[fasciaDi(a)] * 1e9 + (a.ettari != null ? Number(a.ettari) * 1e4 : a.bottiglie / 10) : null);
+  const ORDINI = {
+    ricerca: ["ricerca recente", perTesto((a) => a.qualificata_il, -1)],
+    az: ["nome A → Z", perNome],
+    za: ["nome Z → A", perTesto((a) => a.nome, -1)],
+    comune: ["comune A → Z", poi(perTesto((a) => a.comune), perNome)],
+    provincia: ["provincia", poi(perTesto((a) => provinciaDi(a.comune)), perTesto((a) => a.comune), perNome)],
+    grandi: ["dalle più grandi", poi(perNumero(misura, -1), perNome)],
+    piccole: ["dalle più piccole", poi(perNumero(misura), perNome)],
+    confermate: ["confermate di recente", poi(perTesto((a) => a.confermata_il, -1), perTesto((a) => a.qualificata_il, -1))],
+    archivio: ["nuove in archivio", perTesto((a) => a.creato, -1)],
+  };
+  const q = cerca.trim().toLowerCase();
   const tutte = lista || [];
   const archivio = tutte.filter((a) => !a.qualifica && ["cantina", "azienda_agricola", "fattoria", "altro"].includes(a.tipo) && a.stato !== "rifiutato").length;
   const conta = (v) => tutte.filter((a) => (v === "non_producono" ? a.qualifica === "confermata" && a.produce === false : v === "confermata" ? a.qualifica === "confermata" && a.produce !== false : a.qualifica === v)).length;
   const filtrate = tutte.filter((a) => (vista === "non_producono" ? a.qualifica === "confermata" && a.produce === false : vista === "confermata" ? a.qualifica === "confermata" && a.produce !== false : a.qualifica === vista))
     .filter((a) => !fascia || (fascia === "ignoti" ? a.ettari == null && a.bottiglie == null : fasciaDi(a) === fascia))
-    .sort((x, y) => String(y.qualificata_il || "").localeCompare(String(x.qualificata_il || "")));
+    .filter((a) => !q || `${a.nome} ${a.comune || ""}`.toLowerCase().includes(q))
+    .sort((ORDINI[ordine] || ORDINI.ricerca)[1]);
   const nomeDi = (id) => tutte.find((a) => a.id === id)?.nome || `#${id}`;
 
   const cambia = async (gruppi) => {
@@ -214,6 +274,8 @@ export function Qualificate({ onEsci }) {
       <p className="muted">Ogni cantina dell'archivio passa per una ricerca singola che verifica se produce, se è azienda agricola, i volumi e le etichette. Qui confermi il risultato: le cantine confermate che producono vanno nell'app. Dimensione dagli ettari di vigna: piccola fino a {soglia.ettari[0]}, media fino a {soglia.ettari[1]}, grande oltre (se mancano gli ettari contano le bottiglie dichiarate: {soglia.bottiglie[0].toLocaleString("it-IT")} e {soglia.bottiglie[1].toLocaleString("it-IT")}). Nell'archivio ne restano {archivio} da qualificare.</p>
       <Schede voci={[["proposta", "Da confermare"], ["confermata", "Confermate"], ["non_producono", "Non producono"], ["doppione", "Doppioni"]]} valore={vista} onCambia={(v) => { setVista(v); setQuante(30); }} conta={conta} />
       <div className="admin-filtri">
+        <input className="input" placeholder="Cerca nome o comune" value={cerca} onChange={(e) => { setCerca(e.target.value); setQuante(30); }} />
+        <SceltaOrdine voci={ORDINI} valore={ordine} onCambia={(o) => { setOrdine(o); setQuante(30); }} />
         <select className="input" value={fascia} onChange={(e) => setFascia(e.target.value)}>
           <option value="">Tutte le dimensioni</option>
           {DIMENSIONI.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
