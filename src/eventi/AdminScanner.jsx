@@ -6,6 +6,7 @@ import Link from "../Link.jsx";
 import { cantinaPercorso } from "../seo.js";
 import { trovaCantina, DIMENSIONI } from "../fasce.js";
 import { avvisa } from "./avvisi.js";
+import BottoneCrm from "./BottoneCrm.jsx";
 
 // Le parti del gestionale che lavorano con lo scanner automatico (vedi docs/SCANNER.md):
 // cantine ed enoteche da approvare, notizie per il blog, registro e regole dello scanner.
@@ -197,6 +198,7 @@ function Attore({ a, lavoro, onApprova, onRifiuta, onAttesa, onComune, onDescriz
         {a.stato !== "approvato" && <button className="btn btn--primary" disabled={lavoro} onClick={onApprova}>Approva</button>}
         {a.stato !== "rifiutato" && <button className="btn btn--outline" disabled={lavoro} onClick={onRifiuta}>Scarta</button>}
         {a.stato !== "in_attesa" && <button className="link" disabled={lavoro} onClick={onAttesa}>Rimetti da approvare</button>}
+        <BottoneCrm attore={a} />
       </div>
     </article>
   );
@@ -355,6 +357,7 @@ function Qualifica({ a, fascia, lavoro, doppioneDi, onConferma, onRifai, onTogli
         {a.qualifica === "proposta" && <button className="btn btn--primary" disabled={lavoro} onClick={onConferma}>Conferma</button>}
         {a.qualifica === "confermata" && a.stato === "approvato" && <button className="btn btn--outline" disabled={lavoro} onClick={onTogli}>Togli dall'app</button>}
         <button className="link" disabled={lavoro} onClick={onRifai}>Rifai la ricerca</button>
+        <BottoneCrm attore={a} />
       </div>
     </article>
   );

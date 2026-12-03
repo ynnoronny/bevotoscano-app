@@ -6,6 +6,7 @@ import { CampiEvento, Campo } from "./Segnala.jsx";
 import Posta from "./Posta.jsx";
 import Produttori from "./Produttori.jsx";
 import { avvisa } from "./avvisi.js";
+import BottoneCrm from "./BottoneCrm.jsx";
 import { ARTICOLI } from "../blog.js";
 import { Attori, Qualificate, Notizie, Registro, CATEGORIE } from "./AdminScanner.jsx";
 
@@ -33,7 +34,7 @@ export default function Admin() {
     <>
       <div className="chips">
         <button className={`chip ${area === "eventi" ? "chip--on" : ""}`} onClick={() => setArea("eventi")}>Eventi</button>
-        {[["qualificate", "Cantine qualificate"], ["attori", "Archivio"], ["notizie", "Notizie"], ["scanner", "Scanner"], ["produttori", "Produttori"], ["posta", "Posta info@"]].map(([k, l]) => (
+        {[["qualificate", "Cantine qualificate"], ["attori", "Archivio"], ["notizie", "Notizie"], ["scanner", "Scanner"], ["produttori", "CRM"], ["posta", "Posta info@"]].map(([k, l]) => (
           <button key={k} className={`chip ${area === k ? "chip--on" : ""}`} onClick={() => setArea(k)}>{l}</button>
         ))}
       </div>
@@ -199,6 +200,7 @@ function Moderazione({ email, onEsci }) {
             <div className="row">
               {e.stato !== "pubblicato" && <button className="btn btn--primary" onClick={() => (e.lat == null ? setEdit(e) : azione(() => salvaEvento({ id: e.id, stato: "pubblicato", approvato: new Date().toISOString() })).then((ok) => ok && pubblicato(e, { id: e.id, stato: "pubblicato" })))}>{e.lat == null ? "Completa e approva" : "Approva"}</button>}
               <button className="btn btn--outline" onClick={() => setEdit(e)}>Modifica</button>
+              {!e.esempio && <BottoneCrm evento={e} />}
               {e.stato !== "rifiutato" && <button className="link" onClick={() => {
                 const motivo = prompt("Motivo del rifiuto (resta nelle note, puoi mandarlo all'organizzatore):", "");
                 if (motivo === null) return;
