@@ -1,44 +1,24 @@
 import { useEffect, useState } from "react";
-import { contattiProduttori, salvaContatto, posta } from "./api.js";
+import { contattiProduttori, salvaContatto, modelliMail, salvaModello, online } from "./api.js";
 import { fmtData } from "./shared.js";
-import { testoInHtml, FIRMA_TESTO } from "./firma.js";
+import { testoInHtml, compila, saluto, SEGNAPOSTO } from "./firma.js";
+import { mandaMail, dimenticaModelli } from "./avvisi.js";
 
-// Contatti produttori: chi invitare alla beta e chi abbiamo già sentito.
-// L'invio per ora si fa da Aruba Webmail: qui si copiano indirizzo e testo e si spunta "contattato".
+// Contatti produttori: chi invitare alla beta e chi abbiamo già sentito, più i modelli delle mail.
+// Le mail partono da info@ (funzione "posta") con la firma; si possono anche copiare per Aruba Webmail.
 
 const VUOTO = { cantina: "", referente: "", comune: "", provincia: "", indirizzo: "", email: "", telefoni: "", instagram: "", sito: "", fonte: "", note: "", contattato_il: null };
 
-const MODELLO = "bevotoscano-invito-beta-2";
-export const INVITO = {
-  oggetto: "Da Marianna di Bevotoscano: vi va di provare la nostra app?",
-  testo: `{saluto},
+// Solo per la modalità prova senza database: i modelli veri stanno nella tabella modelli_mail.
+const MODELLI_PROVA = [
+  { chiave: "invito_beta", nome: "Invito alla beta", oggetto: "Da Marianna di Bevotoscano: vi va di provare la nostra app?", testo: "{saluto},\n\nsono Ronny di Bevotoscano. A Mare di Vino e di Gusto avete conosciuto Marianna.\n\n- aprite bevotoscano.com\n- inserite la vostra cantina da bevotoscano.com/segnala/cantina\n\nSeguiteci su Instagram: @bevotoscano.\n\nA presto,\nRonny", automatico: false },
+  { chiave: "cantina_aggiunta", nome: "Cantina aggiunta all'app", oggetto: "{nome} è su Bevotoscano", testo: "{saluto},\n\nabbiamo aggiunto {nome}: {link}\n\nA presto,\nRonny", automatico: true },
+  { chiave: "evento_pubblicato", nome: "Evento pubblicato", oggetto: "Il vostro evento è su Bevotoscano: {titolo}", testo: "{saluto},\n\nabbiamo pubblicato \"{titolo}\" ({data}): {link}\n\nA presto,\nRonny", automatico: true },
+];
+const AUTOMATICI = { cantina_aggiunta: "quando approvi una cantina o un'enoteca con email", evento_pubblicato: "quando pubblichi un evento con l'email dell'organizzatore" };
+const LIBERA = { chiave: "", nome: "Mail libera", oggetto: "", testo: "{saluto},\n\n\n\nA presto,\nRonny" };
 
-sono Ronny di Bevotoscano. A [NOME DELL'EVENTO] avete fatto due chiacchiere con Marianna, la nostra sommelier, ed è tornata a casa con il vostro biglietto da visita. Vi scrivo per questo.
-
-Bevotoscano è un'app gratuita che fa da punto d'incontro tra le persone e il vino toscano: raccoglie gli eventi del vino in Toscana (degustazioni, cantine aperte, fiere, visite) e dà spazio soprattutto alle piccole cantine e ai territori meno battuti, segnalando anche quando ci si arriva senza auto.
-
-È in beta e ci piacerebbe che foste tra i primi a provarla. Le cantine le stiamo cercando e aggiungendo noi, un territorio alla volta, ma non serve aspettarci:
-
-- aprite bevotoscano.com dal telefono (si può aggiungere alla schermata Home come un'app);
-- inserite la vostra cantina da bevotoscano.com/segnala/cantina e i vostri eventi (degustazioni, visite, cantine aperte) da bevotoscano.com/segnala: li controlliamo e li pubblichiamo, senza costi;
-- diteci cosa manca o cosa non vi torna, anche solo rispondendo a questa mail. In questa fase ogni parere di chi il vino lo fa vale doppio.
-
-E se vi va, seguiteci su Instagram: @bevotoscano. Raccontiamo eventi, territori e le persone che fanno il vino, e ogni tanto passiamo in cantina con la domanda "Qual è il vino più toscano che hai?". Magari la prossima volta passiamo da voi.
-
-A presto,
-Ronny`,
-};
-const modello = () => { try { return { ...INVITO, ...JSON.parse(localStorage.getItem(MODELLO) || "{}") }; } catch { return INVITO; } };
-
-// "Carlo Sarti, direttore commerciale" → "Buongiorno Carlo"; "Irene, Margherita" → "Buongiorno Irene e Margherita".
-// Le parti che iniziano in minuscolo sono ruoli, non nomi.
-export function saluto(referente) {
-  const nomi = String(referente || "").split(",").map((p) => p.trim().split(/\s+/)[0]).filter((n) => /^\p{Lu}/u.test(n || ""));
-  if (!nomi.length) return "Buongiorno";
-  return `Buongiorno ${nomi.length > 1 ? `${nomi.slice(0, -1).join(", ")} e ${nomi.at(-1)}` : nomi[0]}`;
-}
-
-const SEGNAPOSTO = /\[[A-ZÀ-Ü' ]+\]/;
+const valoriContatto = (c) => ({ saluto: saluto(c.referente), nome: c.cantina, ...(c.attore_id ? { link: `bevotoscano.com/cantine/${c.attore_id}` } : {}) });
 const oggi = () => new Date().toISOString().slice(0, 10);
 const giorno = (iso) => (iso ? iso.slice(0, 10) : "");
 const sito = (u) => (/^https?:\/\//.test(u) ? u : `https://${u}`);
@@ -50,17 +30,17 @@ async function copia(testo) {
 
 export default function Produttori({ onEsci }) {
   const [lista, setLista] = useState(null);
+  const [modelli, setModelli] = useState(online() ? null : MODELLI_PROVA);
   const [err, setErr] = useState("");
   const [vista, setVista] = useState("da_fare");
   const [cerca, setCerca] = useState("");
   const [modifica, setModifica] = useState(null);
-  const [invito, setInvitoStato] = useState(modello);
-  const setInvito = (f) => setInvitoStato((v) => { const n = typeof f === "function" ? f(v) : f; localStorage.setItem(MODELLO, JSON.stringify(n)); return n; });
-  const [invia, setInvia] = useState(null);
+  const [scrivi, setScrivi] = useState(null);
   const [copiato, setCopiato] = useState("");
   const guasto = (e) => (e.message === "sessione" ? onEsci() : setErr(e.message));
 
   useEffect(() => { contattiProduttori().then(setLista).catch((e) => { setLista([]); guasto(e); }); }, []);
+  useEffect(() => { if (online()) modelliMail().then(setModelli).catch((e) => { setModelli([]); guasto(e); }); }, []);
 
   const salva = async (c) => {
     setErr("");
@@ -72,16 +52,17 @@ export default function Produttori({ onEsci }) {
   };
   const segna = (c, data) => salva({ id: c.id, contattato_il: data ? new Date(`${data}T12:00:00`).toISOString() : null });
   const fatto = (chiave) => { setCopiato(chiave); setTimeout(() => setCopiato((k) => (k === chiave ? "" : k)), 2000); };
-  const testoPer = (c) => invito.testo.replaceAll("{saluto}", saluto(c.referente));
+  const invito = (modelli || []).find((m) => m.chiave === "invito_beta");
   const copiaInvito = async (c) => {
-    const testo = testoPer(c);
-    if (SEGNAPOSTO.test(testo) && !confirm("Nel testo c'è ancora un segnaposto tra parentesi quadre (es. [NOME DELL'EVENTO]). Copiarlo lo stesso?")) return;
+    if (!invito) return;
+    const { testo } = compila(invito, valoriContatto(c));
+    if (SEGNAPOSTO.test(testo) && !confirm("Nel testo c'è ancora un segnaposto. Copiarlo lo stesso?")) return;
     if (await copia(testo)) fatto(`t${c.id}`);
   };
 
-  if (invia) {
-    return <InviaInvito c={invia} oggetto={invito.oggetto} testo={testoPer(invia)} onAnnulla={() => setInvia(null)} onSessione={onEsci}
-      onInviata={async () => { await segna(invia, oggi()); setInvia(null); }} />;
+  if (scrivi) {
+    return <Scrivi c={scrivi} modelli={modelli || []} onAnnulla={() => setScrivi(null)} onSessione={onEsci}
+      onInviata={async () => { await segna(scrivi, oggi()); setScrivi(null); }} />;
   }
   if (modifica) {
     return <Scheda iniziale={modifica} onAnnulla={() => setModifica(null)} onSalva={async (c) => (await salva(c)) && setModifica(null)} err={err} />;
@@ -97,60 +78,100 @@ export default function Produttori({ onEsci }) {
   return (
     <>
       <h1 className="page-title">Contatti produttori</h1>
-      <p className="muted">Le cantine da invitare alla beta. <b>Invia invito</b> manda la mail da info@bevotoscano.com con la firma, ne salva una copia in Inviate e spunta <b>Contattato</b> con la data. Se la mandi da Aruba Webmail, usa <b>Copia testo</b> e spunta a mano.</p>
+      <p className="muted">Le cantine da contattare, anche quelle che non sono ancora nell'app. <b>Scrivi</b> manda una mail da info@bevotoscano.com con la firma, partendo da un modello o da zero; ne salva una copia in Inviate e spunta <b>Contattato</b> con la data.</p>
       <div className="chips">
         {[["da_fare", "Da contattare"], ["fatti", "Contattati"], ["tutti", "Tutti"]].map(([k, l]) => (
           <button key={k} className={`chip ${vista === k ? "chip--on" : ""}`} onClick={() => setVista(k)}>{l} ({conta(k)})</button>
         ))}
+        <button className={`chip ${vista === "modelli" ? "chip--on" : ""}`} onClick={() => setVista("modelli")}>✉️ Modelli mail</button>
         <button className="chip" onClick={() => setModifica({ ...VUOTO })}>+ Aggiungi produttore</button>
       </div>
-      <details className="card">
-        <summary><b>Testo dell'invito</b> <small className="muted">(si salva su questo dispositivo; {"{saluto}"} diventa "Buongiorno Carlo")</small></summary>
-        <div className="stack form" style={{ marginTop: 10 }}>
-          <div className="row">
-            <input className="input" style={{ flex: 1 }} value={invito.oggetto} onChange={(e) => setInvito((v) => ({ ...v, oggetto: e.target.value }))} />
-            <button className="link" onClick={async () => (await copia(invito.oggetto)) && fatto("oggetto")}>{copiato === "oggetto" ? "Copiato ✓" : "Copia oggetto"}</button>
-          </div>
-          <textarea className="input" rows={14} value={invito.testo} onChange={(e) => setInvito((v) => ({ ...v, testo: e.target.value }))} />
-          <button className="link" onClick={() => confirm("Tornare al testo originale?") && setInvito(INVITO)}>Ripristina il testo originale</button>
-        </div>
-      </details>
-      <input className="input" placeholder="Cerca cantina, persona, comune" value={cerca} onChange={(e) => setCerca(e.target.value)} />
       {err && <p className="error">{err}</p>}
-      {!lista && <p className="muted">Carico…</p>}
-      {lista && visibili.length === 0 && <p className="muted">{vista === "da_fare" ? "Nessuno da contattare: tutti sentiti." : "Niente qui."}</p>}
-      <div className="list">
-        {visibili.map((c) => (
-          <article key={c.id} className="card stack">
-            <div className="admin-testa">
-              <span className={`admin-origine ${c.contattato_il ? "admin-verifica--ok" : ""}`}>{c.contattato_il ? `Contattato il ${fmtData(c.contattato_il, false)}` : "Da contattare"}</span>
-              <small className="evento-data">{[c.comune, c.provincia && `(${c.provincia})`].filter(Boolean).join(" ")}</small>
-            </div>
-            <strong className="evento-titolo">{c.cantina}</strong>
-            <dl className="admin-qualifica">
-              {c.referente && <><dt>Referente</dt><dd>{c.referente}</dd></>}
-              {c.email && <><dt>Email</dt><dd><a className="link" href={`mailto:${c.email}`}>{c.email}</a> <button className="link" onClick={async () => (await copia(c.email)) && fatto(`e${c.id}`)}>{copiato === `e${c.id}` ? "copiata ✓" : "copia"}</button></dd></>}
-              {c.telefoni && <><dt>Telefono</dt><dd>{c.telefoni.split(",").map((t, i) => <span key={i}>{i > 0 && ", "}<a className="link" href={`tel:${tel(t)}`}>{t.trim()}</a></span>)}</dd></>}
-              {c.instagram && <><dt>Instagram</dt><dd><a className="link" href={`https://www.instagram.com/${c.instagram.replace(/^@/, "")}/`} target="_blank" rel="noopener">@{c.instagram.replace(/^@/, "")} ↗</a></dd></>}
-              {c.sito && <><dt>Sito</dt><dd><a className="link" href={sito(c.sito)} target="_blank" rel="noopener">{c.sito} ↗</a></dd></>}
-              {c.indirizzo && <><dt>Indirizzo</dt><dd>{c.indirizzo}</dd></>}
-              {c.fonte && <><dt>Conosciuti</dt><dd>{c.fonte}</dd></>}
-            </dl>
-            {c.note && <p className="admin-nota admin-nota--chiara">{c.note}</p>}
-            <div className="row">
-              <label className="admin-check">
-                <input type="checkbox" checked={!!c.contattato_il} onChange={(e) => (e.target.checked ? segna(c, oggi()) : confirm("Togliere la spunta di contattato?") && segna(c, null))} />
-                Contattato
-              </label>
-              {c.contattato_il && <input className="input" type="date" style={{ maxWidth: 170 }} value={giorno(c.contattato_il)} max={oggi()} onChange={(e) => e.target.value && segna(c, e.target.value)} />}
-              {c.email && <button className="btn btn--primary" onClick={() => setInvia(c)}>{c.contattato_il ? "Scrivi di nuovo" : "Invia invito"}</button>}
-              {c.email && <button className="link" onClick={() => copiaInvito(c)}>{copiato === `t${c.id}` ? "Testo copiato ✓" : "Copia testo"}</button>}
-              <button className="link" onClick={() => setModifica(c)}>Modifica</button>
-            </div>
-          </article>
-        ))}
-      </div>
+      {vista === "modelli" ? <Modelli modelli={modelli} onCambiato={(m) => { setModelli((l) => l.map((x) => (x.chiave === m.chiave ? m : x))); dimenticaModelli(); }} onErrore={guasto} /> : (
+        <>
+          <input className="input" placeholder="Cerca cantina, persona, comune" value={cerca} onChange={(e) => setCerca(e.target.value)} />
+          {!lista && <p className="muted">Carico…</p>}
+          {lista && visibili.length === 0 && <p className="muted">{vista === "da_fare" ? "Nessuno da contattare: tutti sentiti." : "Niente qui."}</p>}
+          <div className="list">
+            {visibili.map((c) => (
+              <article key={c.id} className="card stack">
+                <div className="admin-testa">
+                  <span className={`admin-origine ${c.contattato_il ? "admin-verifica--ok" : ""}`}>{c.contattato_il ? `Contattato il ${fmtData(c.contattato_il, false)}` : "Da contattare"}</span>
+                  <small className="evento-data">{[c.comune, c.provincia && `(${c.provincia})`].filter(Boolean).join(" ")}</small>
+                </div>
+                <strong className="evento-titolo">{c.cantina}</strong>
+                <dl className="admin-qualifica">
+                  {c.referente && <><dt>Referente</dt><dd>{c.referente}</dd></>}
+                  {c.email && <><dt>Email</dt><dd><a className="link" href={`mailto:${c.email}`}>{c.email}</a> <button className="link" onClick={async () => (await copia(c.email)) && fatto(`e${c.id}`)}>{copiato === `e${c.id}` ? "copiata ✓" : "copia"}</button></dd></>}
+                  {c.telefoni && <><dt>Telefono</dt><dd>{c.telefoni.split(",").map((t, i) => <span key={i}>{i > 0 && ", "}<a className="link" href={`tel:${tel(t)}`}>{t.trim()}</a></span>)}</dd></>}
+                  {c.instagram && <><dt>Instagram</dt><dd><a className="link" href={`https://www.instagram.com/${c.instagram.replace(/^@/, "")}/`} target="_blank" rel="noopener">@{c.instagram.replace(/^@/, "")} ↗</a></dd></>}
+                  {c.sito && <><dt>Sito</dt><dd><a className="link" href={sito(c.sito)} target="_blank" rel="noopener">{c.sito} ↗</a></dd></>}
+                  {c.indirizzo && <><dt>Indirizzo</dt><dd>{c.indirizzo}</dd></>}
+                  {c.fonte && <><dt>Conosciuti</dt><dd>{c.fonte}</dd></>}
+                </dl>
+                {c.note && <p className="admin-nota admin-nota--chiara">{c.note}</p>}
+                <div className="row">
+                  <label className="admin-check">
+                    <input type="checkbox" checked={!!c.contattato_il} onChange={(e) => (e.target.checked ? segna(c, oggi()) : confirm("Togliere la spunta di contattato?") && segna(c, null))} />
+                    Contattato
+                  </label>
+                  {c.contattato_il && <input className="input" type="date" style={{ maxWidth: 170 }} value={giorno(c.contattato_il)} max={oggi()} onChange={(e) => e.target.value && segna(c, e.target.value)} />}
+                  {c.email && <button className="btn btn--primary" onClick={() => setScrivi(c)}>Scrivi</button>}
+                  {c.email && invito && <button className="link" onClick={() => copiaInvito(c)}>{copiato === `t${c.id}` ? "Invito copiato ✓" : "Copia invito"}</button>}
+                  <button className="link" onClick={() => setModifica(c)}>Modifica</button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
     </>
+  );
+}
+
+// I modelli delle mail, modificabili: valgono per tutti i dispositivi (tabella modelli_mail).
+function Modelli({ modelli, onCambiato, onErrore }) {
+  if (!modelli) return <p className="muted">Carico…</p>;
+  return (
+    <>
+      <p className="muted">Nei testi puoi usare <code>{"{saluto}"}</code> (Buongiorno Carlo, o Buongiorno se non c'è un nome), <code>{"{nome}"}</code> (cantina o organizzatore), <code>{"{link}"}</code> (la pagina nell'app), e per gli eventi <code>{"{titolo}"}</code> e <code>{"{data}"}</code>. Una riga vuota separa i paragrafi, le righe che iniziano con "- " diventano un elenco. La firma si aggiunge da sola.</p>
+      <div className="list">{modelli.map((m) => <Modello key={m.chiave} m={m} onCambiato={onCambiato} onErrore={onErrore} />)}</div>
+    </>
+  );
+}
+
+function Modello({ m, onCambiato, onErrore }) {
+  const [v, setV] = useState(m);
+  const [stato, setStato] = useState("");
+  const cambiato = v.oggetto !== m.oggetto || v.testo !== m.testo || v.automatico !== m.automatico;
+  const salva = async (campi = v) => {
+    setStato("Salvo…");
+    try {
+      const nuovo = { oggetto: campi.oggetto, testo: campi.testo, automatico: campi.automatico };
+      if (online()) await salvaModello(m.chiave, nuovo);
+      onCambiato({ ...m, ...nuovo });
+      setStato("Salvato ✓");
+    } catch (e) { setStato(""); onErrore(e); }
+  };
+  return (
+    <details className="card">
+      <summary><b>{m.nome}</b>{AUTOMATICI[m.chiave] && <small className="muted"> · {m.automatico ? "parte da sola" : "spenta"}</small>}</summary>
+      <div className="stack form" style={{ marginTop: 10 }}>
+        {AUTOMATICI[m.chiave] && (
+          <label className="admin-check">
+            <input type="checkbox" checked={!!v.automatico} onChange={(e) => setV((x) => ({ ...x, automatico: e.target.checked }))} />
+            Parte da sola {AUTOMATICI[m.chiave]} (una volta sola per ognuno)
+          </label>
+        )}
+        <input className="input" aria-label="Oggetto" value={v.oggetto} onChange={(e) => { setStato(""); setV((x) => ({ ...x, oggetto: e.target.value })); }} />
+        <textarea className="input" rows={16} aria-label="Testo" value={v.testo} onChange={(e) => { setStato(""); setV((x) => ({ ...x, testo: e.target.value })); }} />
+        <div className="row">
+          <button className="btn btn--primary" disabled={!cambiato || stato === "Salvo…"} onClick={() => salva()}>Salva il modello</button>
+          {cambiato && <button className="link" onClick={() => setV(m)}>Annulla le modifiche</button>}
+          {stato && <small className="muted">{stato}</small>}
+        </div>
+      </div>
+    </details>
   );
 }
 
@@ -183,18 +204,29 @@ function Scheda({ iniziale, onAnnulla, onSalva, err }) {
 }
 
 // La mail parte dalla funzione "posta" (SMTP di Aruba, info@): testo semplice + versione HTML con la firma.
-function InviaInvito({ c, oggetto, testo, onAnnulla, onInviata, onSessione }) {
-  const [v, setV] = useState({ a: c.email || "", oggetto, testo });
+
+// Una mail a un contatto: da un modello (si può ritoccare) o scritta da zero.
+function Scrivi({ c, modelli, onAnnulla, onInviata, onSessione }) {
+  const scelte = [...modelli, LIBERA];
+  const prepara = (m) => ({ a: c.email || "", chiave: m.chiave, ...compila(m, valoriContatto(c)) });
+  const [v, setV] = useState(() => prepara(scelte.find((m) => m.chiave === (c.contattato_il ? "" : "invito_beta")) || LIBERA));
+  const [toccata, setToccata] = useState(false);
   const [stato, setStato] = useState("");
-  const set = (k) => (e) => setV((x) => ({ ...x, [k]: e.target.value }));
+  const set = (k) => (e) => { setToccata(true); setV((x) => ({ ...x, [k]: e.target.value })); };
+  const scegli = (chiave) => {
+    if (toccata && !confirm("Cambiando modello perdi le modifiche fatte a questa mail. Continuare?")) return;
+    setToccata(false); setStato("");
+    setV((x) => ({ ...prepara(scelte.find((m) => m.chiave === chiave) || LIBERA), a: x.a }));
+  };
   const manda = async () => {
     if (!v.a.trim()) return setStato("Manca il destinatario.");
-    if (SEGNAPOSTO.test(v.testo + v.oggetto)) return setStato("C'è ancora un segnaposto tra parentesi quadre (es. [NOME DELL'EVENTO]): completalo prima di inviare.");
-    if (!confirm(`Inviare l'invito a ${v.a.trim()}?`)) return;
+    if (!v.oggetto.trim()) return setStato("Manca l'oggetto.");
+    if (SEGNAPOSTO.test(v.testo + v.oggetto)) return setStato("C'è ancora un segnaposto (tra [ ] o { }): completalo prima di inviare. {link} si compila solo se la cantina è già nell'app.");
+    if (!confirm(`Inviare la mail a ${v.a.trim()}?`)) return;
     setStato("Invio…");
     try {
-      const r = await posta("invia", { a: v.a.trim(), oggetto: v.oggetto, testo: `${v.testo.trim()}\n\n${FIRMA_TESTO}`, html: testoInHtml(v.testo) });
-      alert(r.salvataInInviata ? "Invito inviato e segnato come contattato." : "Invito inviato e segnato come contattato (la copia in Inviate non si è salvata).");
+      const r = await mandaMail({ a: v.a.trim(), oggetto: v.oggetto, testo: v.testo });
+      alert(r.salvataInInviata ? "Mail inviata e contatto segnato come contattato." : "Mail inviata e contatto segnato (la copia in Inviate non si è salvata).");
       onInviata();
     } catch (e) {
       if (e.message === "sessione") return onSessione();
@@ -203,9 +235,12 @@ function InviaInvito({ c, oggetto, testo, onAnnulla, onInviata, onSessione }) {
   };
   return (
     <div className="stack form">
-      <button className="link" onClick={() => (v.testo === testo || confirm("Lasciare l'invito senza inviarlo?")) && onAnnulla()}>← Torna ai contatti</button>
-      <h1 className="section-title">Invito a {c.cantina}</h1>
-      <small className="muted">Da: Bevotoscano &lt;info@bevotoscano.com&gt;. Le modifiche qui valgono solo per questa mail.</small>
+      <button className="link" onClick={() => (!toccata || confirm("Lasciare la mail senza inviarla?")) && onAnnulla()}>← Torna ai contatti</button>
+      <h1 className="section-title">Scrivi a {c.cantina}</h1>
+      <select className="input" aria-label="Modello" value={v.chiave} onChange={(e) => scegli(e.target.value)}>
+        {scelte.map((m) => <option key={m.chiave} value={m.chiave}>{m.chiave ? `Modello: ${m.nome}` : "Mail libera (la scrivi tu)"}</option>)}
+      </select>
+      <small className="muted">Da: Bevotoscano &lt;info@bevotoscano.com&gt;. Le modifiche qui valgono solo per questa mail; per cambiare un modello per sempre usa «Modelli mail».</small>
       <input className="input" type="email" placeholder="A" value={v.a} onChange={set("a")} />
       <input className="input" placeholder="Oggetto" value={v.oggetto} onChange={set("oggetto")} />
       <textarea className="input" rows={16} value={v.testo} onChange={set("testo")} />

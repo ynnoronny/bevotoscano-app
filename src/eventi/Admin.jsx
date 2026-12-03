@@ -5,6 +5,7 @@ import { TIPI_ORG, fmtData, oraNota, senzaAuto } from "./shared.js";
 import { CampiEvento, Campo } from "./Segnala.jsx";
 import Posta from "./Posta.jsx";
 import Produttori from "./Produttori.jsx";
+import { avvisa } from "./avvisi.js";
 import { ARTICOLI } from "../blog.js";
 import { Attori, Qualificate, Notizie, Registro, CATEGORIE } from "./AdminScanner.jsx";
 
@@ -129,11 +130,20 @@ function Moderazione({ email, onEsci }) {
   };
   useEffect(carica, []);
 
-  const azione = async (fn) => { setErr(""); try { await fn(); carica(); } catch (e) { e.message === "sessione" ? onEsci() : setErr(e.message); } };
+  const [nota, setNota] = useState("");
+  const azione = async (fn) => { setErr(""); setNota(""); try { await fn(); carica(); return true; } catch (e) { e.message === "sessione" ? onEsci() : setErr(e.message); return false; } };
+  // evento appena pubblicato: parte la mail all'organizzatore (se il modello è acceso e c'è l'email)
+  const pubblicato = async (prima, dopo) => {
+    if (prima?.stato === "pubblicato" || !dopo.id) return;
+    try { setNota(await avvisa("evento", [{ ...prima, ...dopo }])); } catch (e) { e.message === "sessione" ? onEsci() : setErr(e.message); }
+  };
 
   if (edit) {
     return <Editor ev={edit} pickups={pickups} onPickupSalvato={carica} onAnnulla={() => setEdit(null)}
-      onSalva={(ev) => azione(async () => { await salvaEvento(ev); setEdit(null); })} err={err} />;
+      onSalva={async (ev) => {
+        const prima = edit;
+        if (await azione(async () => { await salvaEvento(ev); setEdit(null); }) && ev.stato === "pubblicato") pubblicato(prima, ev);
+      }} err={err} />;
   }
 
   const conta = (st) => (eventi || []).filter((e) => e.stato === st).length;
@@ -155,6 +165,7 @@ function Moderazione({ email, onEsci }) {
         <button className="chip" onClick={() => setEdit({ ...NUOVO })}>+ Nuovo evento</button>
       </div>
       {err && <p className="error">{err}</p>}
+      {nota && <p className="admin-nota">{nota}</p>}
       {!eventi && <p className="muted">Carico…</p>}
       {eventi && lista.length === 0 && <p className="muted">Niente qui.</p>}
       <div className="list">
@@ -184,8 +195,9 @@ function Moderazione({ email, onEsci }) {
               {(e.pickup || []).some((p) => p.lat == null) && " · ⚠️ pickup senza coordinate"}
             </small>
             {e.note_admin && <small>📝 {e.note_admin}</small>}
+            {e.avviso_il && <small>✉️ Organizzatore avvisato il {fmtData(e.avviso_il, false)}</small>}
             <div className="row">
-              {e.stato !== "pubblicato" && <button className="btn btn--primary" onClick={() => (e.lat == null ? setEdit(e) : azione(() => salvaEvento({ id: e.id, stato: "pubblicato", approvato: new Date().toISOString() })))}>{e.lat == null ? "Completa e approva" : "Approva"}</button>}
+              {e.stato !== "pubblicato" && <button className="btn btn--primary" onClick={() => (e.lat == null ? setEdit(e) : azione(() => salvaEvento({ id: e.id, stato: "pubblicato", approvato: new Date().toISOString() })).then((ok) => ok && pubblicato(e, { id: e.id, stato: "pubblicato" })))}>{e.lat == null ? "Completa e approva" : "Approva"}</button>}
               <button className="btn btn--outline" onClick={() => setEdit(e)}>Modifica</button>
               {e.stato !== "rifiutato" && <button className="link" onClick={() => {
                 const motivo = prompt("Motivo del rifiuto (resta nelle note, puoi mandarlo all'organizzatore):", "");

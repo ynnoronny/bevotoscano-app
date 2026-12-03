@@ -297,3 +297,17 @@ export async function salvaContatto(c) {
   localStorage.setItem(LOCAL_CONTATTI, JSON.stringify(id ? l.map((x) => (x.id === id ? riga : x)) : [...l, riga]));
   return riga;
 }
+
+// ---------- modelli delle mail e avvisi (solo admin) ----------
+export async function modelliMail() {
+  if (!online()) return [];
+  return rest("modelli_mail?select=*&order=chiave.asc", { token: await token() });
+}
+export async function salvaModello(chiave, campi) {
+  return rest(`modelli_mail?chiave=eq.${encodeURIComponent(chiave)}`, { method: "PATCH", body: { ...campi, aggiornato: new Date().toISOString() }, token: await token(), prefer: "return=minimal" });
+}
+// Segna che la mail di avviso è partita (tabella: scanner_attori o eventi).
+export async function segnaAvviso(tabella, id) {
+  if (!online()) return;
+  return rest(`${tabella}?id=eq.${id}`, { method: "PATCH", body: { avviso_il: new Date().toISOString() }, token: await token(), prefer: "return=minimal" });
+}
