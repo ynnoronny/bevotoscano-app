@@ -1,13 +1,23 @@
 import { useEffect, useState } from "react";
-import { contattiProduttori, salvaContatto, modelliMail, salvaModello, online } from "./api.js";
+import { salvaContatto, modelliMail, salvaModello, online } from "./api.js";
+import { contattiCrm, aggiornaCache, controllaRisposte } from "./crm.js";
 import { fmtData } from "./shared.js";
 import { testoInHtml, compila, saluto, SEGNAPOSTO } from "./firma.js";
 import { mandaMail, dimenticaModelli } from "./avvisi.js";
 
-// Contatti produttori: chi invitare alla beta e chi abbiamo già sentito, più i modelli delle mail.
+// CRM: le persone con cui siamo in contatto (cantine, enoteche, organizzatori di eventi), più i modelli delle mail.
+// Ci si entra a mano, dal pulsante "＋ CRM" su cantine/enoteche/eventi, o da soli rispondendo a info@ (vedi crm.js).
 // Le mail partono da info@ (funzione "posta") con la firma; si possono anche copiare per Aruba Webmail.
 
-const VUOTO = { cantina: "", referente: "", comune: "", provincia: "", indirizzo: "", email: "", telefoni: "", instagram: "", sito: "", fonte: "", note: "", contattato_il: null };
+const TIPI = { cantina: "Cantina", enoteca: "Enoteca", evento: "Evento", altro: "Altro" };
+const ORIGINI = { manuale: "Inserito da te", archivio: "Dall'archivio", evento: "Da un evento", risposta: "Ha risposto a una nostra mail" };
+const VISTE = {
+  da_fare: ["Da contattare", (c) => !c.contattato_il && !c.risposta_il],
+  fatti: ["Contattati", (c) => c.contattato_il && !c.risposta_il],
+  risposte: ["Hanno risposto", (c) => c.risposta_il],
+  tutti: ["Tutti", () => true],
+};
+const VUOTO = { tipo: "cantina", cantina: "", referente: "", comune: "", provincia: "", indirizzo: "", email: "", telefoni: "", instagram: "", sito: "", fonte: "", note: "", contattato_il: null };
 
 // Solo per la modalità prova senza database: i modelli veri stanno nella tabella modelli_mail.
 const MODELLI_PROVA = [
@@ -39,7 +49,20 @@ export default function Produttori({ onEsci }) {
   const [copiato, setCopiato] = useState("");
   const guasto = (e) => (e.message === "sessione" ? onEsci() : setErr(e.message));
 
-  useEffect(() => { contattiProduttori().then(setLista).catch((e) => { setLista([]); guasto(e); }); }, []);
+  const [tipo, setTipo] = useState("");
+  const [nota, setNota] = useState("");
+  useEffect(() => {
+    contattiCrm().then((l) => {
+      setLista(l);
+      // chi ha risposto a info@ entra (o si aggiorna) da solo
+      if (!online()) return;
+      setNota("Controllo le risposte arrivate su info@…");
+      controllaRisposte()
+        .then((r) => { if (r.lista) setLista(r.lista); setNota(r.nuove ? `↩ ${r.nuove === 1 ? "Una nuova risposta" : `${r.nuove} nuove risposte`} su info@: le trovi in «Hanno risposto».` : ""); })
+        .catch((e) => (e.message === "sessione" ? onEsci() : setNota(`Non riesco a controllare le risposte: ${e.message}`)));
+    }).catch((e) => { setLista([]); guasto(e); });
+  }, []);
+  useEffect(() => { if (lista) aggiornaCache(lista); }, [lista]);
   useEffect(() => { if (online()) modelliMail().then(setModelli).catch((e) => { setModelli([]); guasto(e); }); }, []);
 
   const salva = async (c) => {
@@ -70,36 +93,47 @@ export default function Produttori({ onEsci }) {
 
   const tutte = lista || [];
   const q = cerca.trim().toLowerCase();
-  const conta = (v) => tutte.filter((c) => (v === "tutti" ? true : v === "fatti" ? c.contattato_il : !c.contattato_il)).length;
-  const visibili = tutte
-    .filter((c) => (vista === "tutti" ? true : vista === "fatti" ? c.contattato_il : !c.contattato_il))
+  const delTipo = tutte.filter((c) => !tipo || (c.tipo || "cantina") === tipo);
+  const conta = (v) => delTipo.filter(VISTE[v][1]).length;
+  const visibili = delTipo
+    .filter(VISTE[vista]?.[1] || (() => true))
+    .sort((a, b) => String(b.risposta_il || "").localeCompare(String(a.risposta_il || "")))
     .filter((c) => !q || `${c.cantina} ${c.referente || ""} ${c.comune || ""} ${c.email || ""}`.toLowerCase().includes(q));
 
   return (
     <>
-      <h1 className="page-title">Contatti produttori</h1>
-      <p className="muted">Le cantine da contattare, anche quelle che non sono ancora nell'app. <b>Scrivi</b> manda una mail da info@bevotoscano.com con la firma, partendo da un modello o da zero; ne salva una copia in Inviate e spunta <b>Contattato</b> con la data.</p>
+      <h1 className="page-title">CRM</h1>
+      <p className="muted">Le persone con cui siamo in contatto: cantine, enoteche e organizzatori di eventi, anche se non sono ancora nell'app. Ci entrano con «＋ CRM» dalle schede di Cantine qualificate, Archivio ed Eventi, con «+ Aggiungi contatto», oppure da sole quando rispondono a una nostra mail su info@. <b>Scrivi</b> manda una mail da info@bevotoscano.com con la firma, partendo da un modello o da zero; ne salva una copia in Inviate e spunta <b>Contattato</b> con la data.</p>
       <div className="chips">
-        {[["da_fare", "Da contattare"], ["fatti", "Contattati"], ["tutti", "Tutti"]].map(([k, l]) => (
+        {Object.entries(VISTE).map(([k, [l]]) => (
           <button key={k} className={`chip ${vista === k ? "chip--on" : ""}`} onClick={() => setVista(k)}>{l} ({conta(k)})</button>
         ))}
         <button className={`chip ${vista === "modelli" ? "chip--on" : ""}`} onClick={() => setVista("modelli")}>✉️ Modelli mail</button>
-        <button className="chip" onClick={() => setModifica({ ...VUOTO })}>+ Aggiungi produttore</button>
+        <button className="chip" onClick={() => setModifica({ ...VUOTO })}>+ Aggiungi contatto</button>
       </div>
       {err && <p className="error">{err}</p>}
+      {nota && <p className="admin-nota">{nota}</p>}
       {vista === "modelli" ? <Modelli modelli={modelli} onCambiato={(m) => { setModelli((l) => l.map((x) => (x.chiave === m.chiave ? m : x))); dimenticaModelli(); }} onErrore={guasto} /> : (
         <>
-          <input className="input" placeholder="Cerca cantina, persona, comune" value={cerca} onChange={(e) => setCerca(e.target.value)} />
+          <div className="admin-filtri">
+            <input className="input" placeholder="Cerca nome, persona, comune" value={cerca} onChange={(e) => setCerca(e.target.value)} />
+            <select className="input" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+              <option value="">Tutti i tipi</option>
+              {Object.entries(TIPI).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </div>
           {!lista && <p className="muted">Carico…</p>}
           {lista && visibili.length === 0 && <p className="muted">{vista === "da_fare" ? "Nessuno da contattare: tutti sentiti." : "Niente qui."}</p>}
           <div className="list">
             {visibili.map((c) => (
               <article key={c.id} className="card stack">
                 <div className="admin-testa">
+                  <span className="admin-origine">{TIPI[c.tipo] || "Cantina"}</span>
                   <span className={`admin-origine ${c.contattato_il ? "admin-verifica--ok" : ""}`}>{c.contattato_il ? `Contattato il ${fmtData(c.contattato_il, false)}` : "Da contattare"}</span>
                   <small className="evento-data">{[c.comune, c.provincia && `(${c.provincia})`].filter(Boolean).join(" ")}</small>
                 </div>
                 <strong className="evento-titolo">{c.cantina}</strong>
+                {c.risposta_il && <p className="admin-nota">↩ Ha risposto il {fmtData(c.risposta_il)}{c.risposta_oggetto ? `: «${c.risposta_oggetto}»` : ""}. La mail è in Posta info@.</p>}
                 <dl className="admin-qualifica">
                   {c.referente && <><dt>Referente</dt><dd>{c.referente}</dd></>}
                   {c.email && <><dt>Email</dt><dd><a className="link" href={`mailto:${c.email}`}>{c.email}</a> <button className="link" onClick={async () => (await copia(c.email)) && fatto(`e${c.id}`)}>{copiato === `e${c.id}` ? "copiata ✓" : "copia"}</button></dd></>}
@@ -107,7 +141,9 @@ export default function Produttori({ onEsci }) {
                   {c.instagram && <><dt>Instagram</dt><dd><a className="link" href={`https://www.instagram.com/${c.instagram.replace(/^@/, "")}/`} target="_blank" rel="noopener">@{c.instagram.replace(/^@/, "")} ↗</a></dd></>}
                   {c.sito && <><dt>Sito</dt><dd><a className="link" href={sito(c.sito)} target="_blank" rel="noopener">{c.sito} ↗</a></dd></>}
                   {c.indirizzo && <><dt>Indirizzo</dt><dd>{c.indirizzo}</dd></>}
-                  {c.fonte && <><dt>Conosciuti</dt><dd>{c.fonte}</dd></>}
+                  {c.fonte && <><dt>Da dove</dt><dd>{c.fonte}</dd></>}
+                  {c.origine && c.origine !== "manuale" && <><dt>Entrato</dt><dd>{ORIGINI[c.origine] || c.origine}</dd></>}
+                  {c.attore_id && <><dt>Nell'app</dt><dd><a className="link" href={`/cantine/${c.attore_id}`} target="_blank" rel="noopener">Scheda ↗</a></dd></>}
                 </dl>
                 {c.note && <p className="admin-nota admin-nota--chiara">{c.note}</p>}
                 <div className="row">
@@ -180,7 +216,7 @@ function Scheda({ iniziale, onAnnulla, onSalva, err }) {
   const [invio, setInvio] = useState(false);
   const set = (k) => (e) => setV((x) => ({ ...x, [k]: e.target.value }));
   const campi = [
-    ["cantina", "Cantina *"], ["referente", "Referente (es. Carlo Sarti, direttore commerciale)"], ["email", "Email"],
+    ["cantina", "Nome (cantina, enoteca, organizzatore) *"], ["referente", "Referente (es. Carlo Sarti, direttore commerciale)"], ["email", "Email"],
     ["telefoni", "Telefoni (separati da virgola)"], ["comune", "Comune"], ["provincia", "Provincia (sigla)"], ["indirizzo", "Indirizzo"],
     ["instagram", "Instagram (senza @)"], ["sito", "Sito"], ["fonte", "Dove li abbiamo conosciuti"],
   ];
@@ -194,7 +230,10 @@ function Scheda({ iniziale, onAnnulla, onSalva, err }) {
       setInvio(false);
     }}>
       <button type="button" className="link" onClick={onAnnulla}>← Torna ai contatti</button>
-      <h1 className="section-title">{v.id ? v.cantina : "Nuovo produttore"}</h1>
+      <h1 className="section-title">{v.id ? v.cantina : "Nuovo contatto"}</h1>
+      <select className="input" aria-label="Tipo" value={v.tipo || "cantina"} onChange={set("tipo")}>
+        {Object.entries(TIPI).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+      </select>
       {campi.map(([k, l]) => <input key={k} className="input" placeholder={l} aria-label={l} value={v[k] || ""} onChange={set(k)} required={k === "cantina"} />)}
       <textarea className="input" rows={4} placeholder="Note (cosa vi siete detti, quando richiamare…)" value={v.note || ""} onChange={set("note")} />
       {err && <p className="error">{err}</p>}
@@ -209,7 +248,7 @@ function Scheda({ iniziale, onAnnulla, onSalva, err }) {
 function Scrivi({ c, modelli, onAnnulla, onInviata, onSessione }) {
   const scelte = [...modelli, LIBERA];
   const prepara = (m) => ({ a: c.email || "", chiave: m.chiave, ...compila(m, valoriContatto(c)) });
-  const [v, setV] = useState(() => prepara(scelte.find((m) => m.chiave === (c.contattato_il ? "" : "invito_beta")) || LIBERA));
+  const [v, setV] = useState(() => prepara(scelte.find((m) => m.chiave === (!c.contattato_il && /marianna/i.test(c.fonte || "") ? "invito_beta" : "")) || LIBERA));
   const [toccata, setToccata] = useState(false);
   const [stato, setStato] = useState("");
   const set = (k) => (e) => { setToccata(true); setV((x) => ({ ...x, [k]: e.target.value })); };
