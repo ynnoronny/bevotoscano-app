@@ -274,3 +274,26 @@ export async function caricaFoto(file) {
   if (!r.ok) throw new Error("Caricamento della foto non riuscito.");
   return `${SUPABASE_URL}/storage/v1/object/public/segnalazioni/${nome}`;
 }
+
+// ---------- contatti produttori (inviti alla beta, solo admin) ----------
+const LOCAL_CONTATTI = "bevotoscano-contatti-produttori";
+const contattiLocali = () => { try { return JSON.parse(localStorage.getItem(LOCAL_CONTATTI) || "[]"); } catch { return []; } };
+export async function contattiProduttori() {
+  if (online()) return rest("contatti_produttori?select=*&order=creato.asc,id.asc", { token: await token() });
+  return contattiLocali();
+}
+// Nuovo contatto (senza id) o modifica di uno esistente; restituisce la riga salvata.
+export async function salvaContatto(c) {
+  const { id, creato, ...campi } = c;
+  if (online()) {
+    const t = await token();
+    const r = id
+      ? await rest(`contatti_produttori?id=eq.${id}`, { method: "PATCH", body: campi, token: t, prefer: "return=representation" })
+      : await rest("contatti_produttori", { method: "POST", body: campi, token: t, prefer: "return=representation" });
+    return r?.[0];
+  }
+  const l = contattiLocali();
+  const riga = id ? { ...l.find((x) => x.id === id), ...campi } : { ...campi, id: Date.now(), creato: new Date().toISOString() };
+  localStorage.setItem(LOCAL_CONTATTI, JSON.stringify(id ? l.map((x) => (x.id === id ? riga : x)) : [...l, riga]));
+  return riga;
+}
