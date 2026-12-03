@@ -5,6 +5,7 @@ import { siglaProvincia, provinciaDi } from "../province.js";
 import Link from "../Link.jsx";
 import { cantinaPercorso } from "../seo.js";
 import { trovaCantina, DIMENSIONI } from "../fasce.js";
+import { avvisa } from "./avvisi.js";
 
 // Le parti del gestionale che lavorano con lo scanner automatico (vedi docs/SCANNER.md):
 // cantine ed enoteche da approvare, notizie per il blog, registro e regole dello scanner.
@@ -97,12 +98,22 @@ export function Attori({ onEsci }) {
     && (!q || `${a.nome} ${a.comune || ""}`.toLowerCase().includes(q))).sort((ORDINI_ATTORI[ordine] || ORDINI_ATTORI.recenti)[1]), [lista, stato, origine, tipo, soloSito, q, ordine]);
   const conta = (st) => (lista || []).filter((a) => a.stato === st).length;
 
+  const [nota, setNota] = useState("");
   const cambia = async (ids, campi) => {
-    setErr(""); setLavoro(true);
-    try { await aggiornaAttori(ids, campi); await carica(); } catch (e) { errore(e, onEsci, setErr); }
+    setErr(""); setNota(""); setLavoro(true);
+    let ok = true;
+    try { await aggiornaAttori(ids, campi); await carica(); } catch (e) { ok = false; errore(e, onEsci, setErr); }
+    setLavoro(false);
+    return ok;
+  };
+  // appena approvate: parte la mail "ti abbiamo aggiunto" (se il modello è acceso e c'è l'email)
+  const approva = async (ids) => {
+    const righe = (lista || []).filter((a) => ids.includes(a.id) && a.stato !== "approvato");
+    if (!(await cambia(ids, { stato: "approvato", approvato: new Date().toISOString() }))) return;
+    setLavoro(true);
+    try { setNota(await avvisa("cantina", righe)); } catch (e) { errore(e, onEsci, setErr); }
     setLavoro(false);
   };
-  const approva = (ids) => cambia(ids, { stato: "approvato", approvato: new Date().toISOString() });
   const rifiuta = (id) => {
     const nota = prompt("Perché la scarti? (resta nelle note)", "");
     if (nota !== null) cambia([id], { stato: "rifiutato", note_admin: nota || null });
@@ -127,6 +138,7 @@ export function Attori({ onEsci }) {
         <label className="admin-check"><input type="checkbox" checked={soloSito} onChange={(e) => setSoloSito(e.target.checked)} /> Solo con sito</label>
       </div>
       {err && <p className="error">{err}</p>}
+      {nota && <p className="admin-nota">{nota}</p>}
       {!lista && <p className="muted">Carico…</p>}
       {lista && (
         <div className="row between">
@@ -177,6 +189,7 @@ function Attore({ a, lavoro, onApprova, onRifiuta, onAttesa, onComune, onDescriz
         {descr !== (a.descrizione || "") && <button className="btn btn--outline" disabled={lavoro} onClick={() => onDescrizione(descr.trim() || null)}>Salva descrizione</button>}
       </label>
       {a.foto && <a href={a.foto} target="_blank" rel="noopener"><img src={a.foto} alt="" style={{ width: 120, height: 80, objectFit: "cover", borderRadius: 10 }} /></a>}
+      {a.avviso_il && <small>✉️ Avvisata il {fmtData(a.avviso_il, false)}</small>}
       {a.segnalato_da_email && <small>Segnalata da <a className="link" href={`mailto:${a.segnalato_da_email}`}>{a.segnalato_da_email}</a></small>}
       {a.esito_controllo && <small className="muted">Ultimo giro sul sito: {a.esito_controllo}</small>}
       {a.note_admin && <small>📝 {a.note_admin}</small>}
@@ -246,20 +259,28 @@ export function Qualificate({ onEsci }) {
     .sort((ORDINI[ordine] || ORDINI.ricerca)[1]);
   const nomeDi = (id) => tutte.find((a) => a.id === id)?.nome || `#${id}`;
 
+  const [nota, setNota] = useState("");
   const cambia = async (gruppi) => {
-    setErr(""); setLavoro(true);
-    try { for (const [ids, campi] of gruppi) await aggiornaAttori(ids, campi); await carica(); } catch (e) { errore(e, onEsci, setErr); }
+    setErr(""); setNota(""); setLavoro(true);
+    let ok = true;
+    try { for (const [ids, campi] of gruppi) await aggiornaAttori(ids, campi); await carica(); } catch (e) { ok = false; errore(e, onEsci, setErr); }
     setLavoro(false);
+    return ok;
   };
   // confermare: chi produce va online (se non lo era), chi non produce resta fuori dall'app
-  const conferma = (righe) => {
+  const conferma = async (righe) => {
     const ora = new Date().toISOString();
     const producono = righe.filter((a) => a.produce !== false).map((a) => a.id);
     const no = righe.filter((a) => a.produce === false).map((a) => a.id);
-    return cambia([
+    const nuove = righe.filter((a) => a.produce !== false && a.stato !== "approvato");
+    if (!(await cambia([
       [producono, { qualifica: "confermata", confermata_il: ora, stato: "approvato", approvato: ora }],
       [no, { qualifica: "confermata", confermata_il: ora, stato: "in_attesa", approvato: null }],
-    ]);
+    ]))) return;
+    // le cantine che entrano adesso nell'app ricevono la mail "ti abbiamo aggiunto"
+    setLavoro(true);
+    try { setNota(await avvisa("cantina", nuove)); } catch (e) { errore(e, onEsci, setErr); }
+    setLavoro(false);
   };
   const rifai = (a) => {
     const nota = prompt("Cosa deve ricontrollare la ricerca? (facoltativo)", "");
@@ -283,6 +304,7 @@ export function Qualificate({ onEsci }) {
         </select>
       </div>
       {err && <p className="error">{err}</p>}
+      {nota && <p className="admin-nota">{nota}</p>}
       {!lista && <p className="muted">Carico…</p>}
       {lista && vista === "proposta" && filtrate.length > 1 && (
         <div className="row between">

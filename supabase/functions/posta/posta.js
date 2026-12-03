@@ -135,7 +135,7 @@ export function creaPosta({ ImapFlow, nodemailer, PostalMime, cfg }) {
     },
 
     // Invia (nuova mail o risposta) e ne mette una copia in "Posta inviata".
-    async invia({ a, cc, oggetto, testo, inReplyTo, references, rispostaUid, cartella = "INBOX" }) {
+    async invia({ a, cc, oggetto, testo, html, inReplyTo, references, rispostaUid, cartella = "INBOX" }) {
       const dest = String(a || "").trim();
       if (!dest) throw new Error("Manca il destinatario");
       if (!String(testo || "").trim()) throw new Error("Il messaggio è vuoto");
@@ -145,6 +145,7 @@ export function creaPosta({ ImapFlow, nodemailer, PostalMime, cfg }) {
         cc: cc || undefined,
         subject: oggetto || "",
         text: testo,
+        html: html || undefined, // facoltativo: con l'HTML (es. la firma) il testo resta come versione semplice
         inReplyTo: inReplyTo || undefined,
         references: references || inReplyTo || undefined,
       };
