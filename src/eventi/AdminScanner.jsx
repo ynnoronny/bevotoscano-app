@@ -5,6 +5,7 @@ import { siglaProvincia, provinciaDi } from "../province.js";
 import Link from "../Link.jsx";
 import { cantinaPercorso } from "../seo.js";
 import { trovaCantina, DIMENSIONI } from "../fasce.js";
+import { descrizioneVera } from "../racconto.js";
 import { avvisa } from "./avvisi.js";
 import BottoneCrm from "./BottoneCrm.jsx";
 
@@ -185,8 +186,9 @@ function Attore({ a, lavoro, onApprova, onRifiuta, onAttesa, onComune, onDescriz
       {a.note && <p className="muted">{a.note}</p>}
       {/* la riga che si legge sul sito: le note qui sopra restano solo per te */}
       <label className="admin-descr">
-        <small>Descrizione sul sito (una o due righe)</small>
-        <textarea className="input" rows={2} maxLength={220} value={descr} placeholder="Es. Biodinamica, villa storica sulle colline di Lucca" onChange={(e) => setDescr(e.target.value)} />
+        <small>Descrizione sul sito (una o due frasi, come la racconteresti a un amico)</small>
+        <textarea className="input" rows={3} maxLength={240} value={descr} placeholder="Es. Villa sulle colline a nord di Lucca, con lo sguardo fino al mare: azienda biodinamica con frantoio del 1750 e vini rossi. In stagione visite e degustazioni." onChange={(e) => setDescr(e.target.value)} />
+        {descr.trim() && !descrizioneVera(descr, a.nome) && <small className="admin-avviso">⚠️ Così sul sito non si vede: sembra un titolo o un elenco. Scrivi una frase vera (almeno sei parole).</small>}
         {descr !== (a.descrizione || "") && <button className="btn btn--outline" disabled={lavoro} onClick={() => onDescrizione(descr.trim() || null)}>Salva descrizione</button>}
       </label>
       {a.foto && <a href={a.foto} target="_blank" rel="noopener"><img src={a.foto} alt="" style={{ width: 120, height: 80, objectFit: "cover", borderRadius: 10 }} /></a>}
