@@ -4,6 +4,7 @@ import { cercaLuogo } from "./geo.js";
 import { TIPI_ORG, fmtData, oraNota, senzaAuto } from "./shared.js";
 import { CampiEvento, Campo } from "./Segnala.jsx";
 import Posta from "./Posta.jsx";
+import Produttori from "./Produttori.jsx";
 import { ARTICOLI } from "../blog.js";
 import { Attori, Qualificate, Notizie, Registro, CATEGORIE } from "./AdminScanner.jsx";
 
@@ -31,7 +32,7 @@ export default function Admin() {
     <>
       <div className="chips">
         <button className={`chip ${area === "eventi" ? "chip--on" : ""}`} onClick={() => setArea("eventi")}>Eventi</button>
-        {[["qualificate", "Cantine qualificate"], ["attori", "Archivio"], ["notizie", "Notizie"], ["scanner", "Scanner"], ["posta", "Posta info@"]].map(([k, l]) => (
+        {[["qualificate", "Cantine qualificate"], ["attori", "Archivio"], ["notizie", "Notizie"], ["scanner", "Scanner"], ["produttori", "Produttori"], ["posta", "Posta info@"]].map(([k, l]) => (
           <button key={k} className={`chip ${area === k ? "chip--on" : ""}`} onClick={() => setArea(k)}>{l}</button>
         ))}
       </div>
@@ -40,6 +41,7 @@ export default function Admin() {
       {area === "attori" && <Attori onEsci={fuori} />}
       {area === "notizie" && <Notizie onEsci={fuori} />}
       {area === "scanner" && <Registro onEsci={fuori} />}
+      {area === "produttori" && <Produttori onEsci={fuori} />}
       {area === "posta" && <Posta onSessione={fuori} />}
     </>
   );
