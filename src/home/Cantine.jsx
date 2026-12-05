@@ -14,6 +14,7 @@ import { PROVINCE_BOX, zonaDi } from "../zone.js";
 import { mappaFerma, sistemaNomi, disegnaZone, inquadra, inquadraPunti, contaZone } from "../mappaFerma.js";
 import { Filtri, Riga, Interruttore, Scelta, SceltaProvincia } from "./Filtri.jsx";
 import { DIMENSIONI, DIMENSIONE_DEFAULT, dimensioneDi, volumi } from "../fasce.js";
+import { nomePulito, descrizioneVera, cosaFa, racconto } from "../racconto.js";
 import { cantinaPercorso, cantinaMeta, cantinaJsonLd, briciole, applicaMeta, eventoPercorso } from "../seo.js";
 
 const SIGLA = { Pisa: "PI", Firenze: "FI", Siena: "SI", Livorno: "LI", Lucca: "LU", Arezzo: "AR", Grosseto: "GR", Pistoia: "PT", Prato: "PO", "Massa-Carrara": "MS" };
@@ -25,12 +26,13 @@ const PROVINCIA = Object.fromEntries(Object.entries(SIGLA).map(([n, s]) => [s, n
 // Quelle verificate con la ricerca singola portano anche ettari, bottiglie, fascia e le etichette.
 const TIPI_DB = { cantina: "Cantina", azienda_agricola: "Azienda agricola", fattoria: "Fattoria", enoteca: "Enoteca", wine_bar: "Wine bar", ristorante: "Ristorante" };
 const daAttore = (a) => ({
-  id: `r${a.id}`, db: true, nome: a.nome, comune: a.comune, tipo: TIPI_DB[a.tipo],
+  id: `r${a.id}`, db: true, nome: nomePulito(a.nome), comune: a.comune, tipo: TIPI_DB[a.tipo],
   provincia: PROVINCIA[siglaProvincia(a.comune)] || null,
   zona: zonaDi(a.lat != null ? [a.lat, a.lng] : centroComune(a.comune)), lat: a.lat, lng: a.lng,
   sito: a.sito ? (/^https?:\/\//.test(a.sito) ? a.sito : `https://${a.sito}`) : null, maps: a.google_maps, foto: a.foto || null,
-  // la descrizione la scrivi dal gestionale; se manca, almeno le denominazioni che fa
-  descrizione: a.descrizione || (a.denominazioni && a.tipo !== "enoteca" ? `Vini ${a.denominazioni}` : null),
+  // la descrizione la scrivi dal gestionale (o la propone la ricerca notturna); se è solo il titolo
+  // del sito o un elenco di parole non la mostriamo e la scheda racconta quello che sappiamo (racconto.js)
+  descrizione: descrizioneVera(a.descrizione, a.nome) ? a.descrizione.trim() : null, denominazioni: a.denominazioni,
   qualificata: a.qualifica === "confermata", fascia: a.fascia || null, bottiglie: a.bottiglie, bottiglie_stima: a.bottiglie_stima,
   ettari: a.ettari, vini: Array.isArray(a.vini) ? a.vini : [], tipologie: a.tipologie || [], aziendaAgricola: a.azienda_agricola,
 });
@@ -195,7 +197,7 @@ function Scheda({ c, tutte }) {
       </div>
       <section className="cant-blocco cant-blocco--vino">
         {/* due righe su cosa la rende speciale; se non le abbiamo ancora, dove si trova */}
-        <p>{c.descrizione || [c.enoteca ? `${c.tipo || "Enoteca"} a ${c.comune || "Toscana"}` : `Una cantina di ${c.comune || "Toscana"}`, c.provincia && `in provincia di ${c.provincia}`, c.zona && `nella zona ${c.zona}`].filter(Boolean).join(", ") + "."}</p>
+        <p>{racconto(c)}</p>
         {numeri && <p className="cant-numeri">{numeri}{c.aziendaAgricola ? " · azienda agricola" : ""}</p>}
         {c.vinoPiuToscano && <p>Il suo vino più toscano: <b>{c.vinoPiuToscano}</b></p>}
         <div className="cant-azioni">
@@ -318,7 +320,7 @@ function Elenco({ enoteche, luoghi }) {
                 </span>
               </Link>
               <Segni c={c} />
-              {c.descrizione && <p className="cant-vino">{c.descrizione}</p>}
+              {(c.descrizione || cosaFa(c)) && <p className="cant-vino">{c.descrizione || cosaFa(c)}</p>}
               {ev.length > 0 && (
                 <button className="cant-ev" onClick={(x) => { x.stopPropagation(); go(eventoPercorso(ev[0])); }}>
                   📅 {ev.length === 1 ? "1 evento in arrivo" : `${ev.length} eventi in arrivo`}
