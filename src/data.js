@@ -8,16 +8,16 @@ export const CONTACT_EMAIL = "info@bevotoscano.com"; // cambia con la mail che u
 // Chi siamo (bevotoscano.com/chi-siamo): le persone dietro Bevotoscano.
 export const TEAM = [
   {
-    nome: "Ronny Bellagotti",
-    iniziali: "RB",
-    ruolo: "Digitale, sviluppo e cantine",
-    testo: "Ha costruito l'app e va a bussare alle cantine: è quello che chiede a tutti qual è il vino più toscano che hanno.",
-  },
-  {
     nome: "Marianna Dimeo",
     iniziali: "MD",
-    ruolo: "Sommelier FISAR, contenuti sul vino",
-    testo: "Assaggia, racconta e controlla che quello che scriviamo sul vino sia giusto. Le storie dei vitigni passano da lei.",
+    ruolo: "Sommelier FISAR",
+    testo: "Viene dal mondo della ristorazione e ha occhio per tutto ciò che fa parte di uno stile di vita autentico: sa riconoscere una bottiglia speciale, ma anche una tavola ben apparecchiata e un'accoglienza sincera.",
+  },
+  {
+    nome: "Ronny Bellagotti",
+    iniziali: "RB",
+    ruolo: "Project manager e marketing",
+    testo: "Anni di eventi culturali e progettazione digitale alle spalle. È lui a tenere insieme i pezzi, dare struttura all'idea e farla diventare un progetto concreto.",
   },
 ];
 

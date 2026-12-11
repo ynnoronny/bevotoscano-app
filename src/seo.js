@@ -62,7 +62,7 @@ export const PAGINE = {
   },
   "chi-siamo": {
     title: "Chi siamo | Bevotoscano",
-    description: "Bevotoscano nasce a Terricciola, Città del Vino: Ronny Bellagotti e Marianna Dimeo, sommelier FISAR, raccontano eventi del vino, piccole cantine e chi il vino lo fa.",
+    description: "Bevotoscano nasce da una mappa delle 22 cantine di Terricciola: Marianna Dimeo, sommelier FISAR, e Ronny Bellagotti raccontano eventi del vino, piccole cantine e chi il vino lo fa.",
   },
   admin: { title: "Admin | Bevotoscano", description: "", noindex: true },
 };

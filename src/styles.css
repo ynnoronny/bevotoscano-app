@@ -906,3 +906,4 @@ html:has(.shell), html:has(.shell) body { background: var(--plum); overflow: hid
 .piede-link { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .piede-link a { color: var(--plum); font-weight: 600; }
 .piede-link a:hover { color: var(--wine); }
+.chi-titoletto { font-family: var(--serif); font-size: 21px; color: var(--plum); margin-top: 6px; }
