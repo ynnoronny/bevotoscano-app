@@ -890,3 +890,19 @@ html:has(.shell), html:has(.shell) body { background: var(--plum); overflow: hid
 .lunario-spiega { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 13.5px; line-height: 1.5; color: rgba(255, 255, 255, 0.88); }
 .lunario-spiega b { color: var(--gold); }
 @media (min-width: 760px) { .lunario-dentro { padding-left: 28px; padding-right: 28px; } }
+
+/* Chi siamo (pagina) e link nel piede */
+.chi-siamo { display: flex; flex-direction: column; gap: 14px; }
+.chi-siamo > p { line-height: 1.6; }
+.chi-team { display: flex; flex-direction: column; gap: 12px; }
+.chi-persona { display: flex; flex-direction: row; gap: 14px; align-items: flex-start; }
+.chi-avatar { flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--plum); color: var(--gold); display: grid; place-items: center; font-family: var(--marchio); font-weight: 700; font-size: 20px; letter-spacing: 0.5px; }
+.chi-nome { display: block; font-family: var(--serif); font-size: 19px; color: var(--plum); }
+.chi-ruolo { display: block; color: var(--wine); font-size: 13px; font-weight: 600; margin: 2px 0 6px; }
+.chi-persona p { line-height: 1.5; }
+.chi-contatti { gap: 8px; }
+.chi-link { display: flex; flex-wrap: wrap; gap: 10px; }
+.chi-segnala a { color: var(--plum); font-weight: 600; }
+.piede-link { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.piede-link a { color: var(--plum); font-weight: 600; }
+.piede-link a:hover { color: var(--wine); }

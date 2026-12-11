@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { INSTAGRAM_URL, RYB_URL } from "../data.js";
+import { INSTAGRAM_URL, RYB_URL, CONTACT_EMAIL } from "../data.js";
 import { eventiPubblici, notiziePubbliche } from "../eventi/api.js";
 import { Dettagli } from "../eventi/AdminScanner.jsx";
 import { senzaAuto, prezzoEv, conNavetta } from "../eventi/shared.js";
@@ -9,6 +9,7 @@ import { km, fmtKm, posizioneAttuale, CITTA } from "../eventi/geo.js";
 import Cantine, { dove, fotoDi, useLuoghi, Foto } from "./Cantine.jsx";
 import { trovaCantina } from "../fasce.js";
 import SegnalaScelta from "./SegnalaScelta.jsx";
+import ChiSiamo from "./ChiSiamo.jsx";
 import { ARTICOLI, articolo, dataArticolo } from "../blog.js";
 import { DOMANDE } from "../games/quizData.js";
 import { SEGNI, segnoDa } from "../games/oroscopoData.js";
@@ -50,7 +51,7 @@ function indietroDa(section, sub) {
   if (section === "eventi" && sub && !FILTRI_EVENTI.includes(sub)) return ["eventi", "Eventi"];
   if (section === "cantine" && sub) return ["cantine", "Vino"];
   if (section === "blog" && sub) return ["blog", "Blog"];
-  if (["segnala", "esperienze", "cassa", "preferiti"].includes(section)) return ["home", "Home"];
+  if (["segnala", "esperienze", "cassa", "preferiti", "chi-siamo"].includes(section)) return ["home", "Home"];
   return null;
 }
 
@@ -119,6 +120,7 @@ function Contenuto({ section, sub }) {
   if (section === "gioca") return <Gioca />;
   if (section === "preferiti") return <PaginaPreferiti tipo={sub} />;
   if (section === "segnala") return <div className="page shell-pagina"><SegnalaScelta iniziale={sub} /></div>;
+  if (section === "chi-siamo") return <ChiSiamo />;
   if (section === "eventi" && sub && !FILTRI_EVENTI.includes(sub)) {
     return <div className="page shell-pagina"><Eventi apri={sub} /></div>;
   }
@@ -322,6 +324,13 @@ function FineFeed() {
         <small>Lo chiediamo a ogni cantina. Le risposte sono su Instagram.</small>
       </a>
       <footer className="piede">
+        <nav className="piede-link" aria-label="Informazioni">
+          <Link to="chi-siamo">Chi siamo</Link>
+          <span aria-hidden="true">·</span>
+          <a href={`mailto:${CONTACT_EMAIL}`}>Contatti</a>
+          <span aria-hidden="true">·</span>
+          <a href={INSTAGRAM_URL} target="_blank" rel="noopener">Instagram</a>
+        </nav>
         <p>Bevi responsabilmente: se bevi, non guidare.</p>
         <div className="piede-riga">
           {RYB_URL ? <a href={RYB_URL} target="_blank" rel="noopener">made with <span className="piede-cuore" aria-label="amore">♡</span> by <b>RYB</b></a> : <span>made with ♡ by <b>RYB</b></span>}
