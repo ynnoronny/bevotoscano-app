@@ -259,7 +259,7 @@ export function Qualificate({ onEsci }) {
   const conta = (v) => tutte.filter((a) => (v === "non_producono" ? a.qualifica === "confermata" && a.produce === false : v === "confermata" ? a.qualifica === "confermata" && a.produce !== false : a.qualifica === v)).length;
   const filtrate = tutte.filter((a) => (vista === "non_producono" ? a.qualifica === "confermata" && a.produce === false : vista === "confermata" ? a.qualifica === "confermata" && a.produce !== false : a.qualifica === vista))
     .filter((a) => !fascia || (fascia === "ignoti" ? a.ettari == null && a.bottiglie == null : fasciaDi(a) === fascia))
-    .filter((a) => !q || `${a.nome} ${a.comune || ""}`.toLowerCase().includes(q))
+    .filter((a) => !q || `${a.nome} ${a.comune || ""} ${a.note_admin || ""}`.toLowerCase().includes(q))
     .sort((ORDINI[ordine] || ORDINI.ricerca)[1]);
   const nomeDi = (id) => tutte.find((a) => a.id === id)?.nome || `#${id}`;
 
@@ -299,7 +299,7 @@ export function Qualificate({ onEsci }) {
       <p className="muted">Ogni cantina dell'archivio passa per una ricerca singola che verifica se produce, se è azienda agricola, i volumi e le etichette. Qui confermi il risultato: le cantine confermate che producono vanno nell'app. Dimensione dagli ettari di vigna: piccola fino a {soglia.ettari[0]}, media fino a {soglia.ettari[1]}, grande oltre (se mancano gli ettari contano le bottiglie dichiarate: {soglia.bottiglie[0].toLocaleString("it-IT")} e {soglia.bottiglie[1].toLocaleString("it-IT")}). Nell'archivio ne restano {archivio} da qualificare.</p>
       <Schede voci={[["proposta", "Da confermare"], ["confermata", "Confermate"], ["non_producono", "Non producono"], ["doppione", "Doppioni"]]} valore={vista} onCambia={(v) => { setVista(v); setQuante(30); }} conta={conta} />
       <div className="admin-filtri">
-        <input className="input" placeholder="Cerca nome o comune" value={cerca} onChange={(e) => { setCerca(e.target.value); setQuante(30); }} />
+        <input className="input" placeholder="Cerca nome, comune o nota (es. lotto 1)" value={cerca} onChange={(e) => { setCerca(e.target.value); setQuante(30); }} />
         <SceltaOrdine voci={ORDINI} valore={ordine} onCambia={(o) => { setOrdine(o); setQuante(30); }} />
         <select className="input" value={fascia} onChange={(e) => setFascia(e.target.value)}>
           <option value="">Tutte le dimensioni</option>
