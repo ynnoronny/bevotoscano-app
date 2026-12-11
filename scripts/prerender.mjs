@@ -7,7 +7,7 @@ import { dirname } from "node:path";
 import { PAGINE, metaPercorso, headHtml, inserisci, esc, eventoPercorso, SITO_JSON_LD, cantinaPercorso, cantinaMeta, cantinaJsonLd, cantinaCorpo, briciole, articoloLd, articoloCorpo, articoloPercorso } from "../src/seo.js";
 import { ARTICOLI } from "../src/blog.js";
 import { pos } from "../src/home/luoghi.js";
-import { CANTINE, ESPERIENZE, CASSA, GIOCHI } from "../src/data.js";
+import { CANTINE, ESPERIENZE, CASSA, GIOCHI, TEAM } from "../src/data.js";
 import { leggiEventi } from "./eventi-db.mjs";
 
 const DIST = new URL("../dist/", import.meta.url);
@@ -54,6 +54,8 @@ const CORPI = {
   esperienze: pagina("Esperienze", "Il vino si capisce meglio con chi lo fa.", `<ul>${ESPERIENZE.map((e) => `<li><b>${esc(e.titolo)}</b>: ${esc(e.testo)}</li>`).join("")}</ul>`),
   cassa: pagina(CASSA.titolo, CASSA.testo),
   segnala: pagina("Segnala un evento", "Cantine, enoteche, aziende bus: segnalare un evento del vino in Toscana su Bevotoscano è gratis e richiede due minuti."),
+  "chi-siamo": pagina("Chi siamo", "Bevotoscano nasce a Terricciola, Città del Vino sulle colline pisane: il punto d'incontro tra te e il vino toscano.",
+    `<ul>${TEAM.map((p) => `<li><b>${esc(p.nome)}</b>, ${esc(p.ruolo)}: ${esc(p.testo)}</li>`).join("")}</ul>`),
   admin: "",
 };
 

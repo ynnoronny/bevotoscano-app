@@ -5,6 +5,22 @@ export const INSTAGRAM_URL = "https://www.instagram.com/bevotoscano/"; // verifi
 export const RYB_URL = "https://ry-b.it";
 export const CONTACT_EMAIL = "info@bevotoscano.com"; // cambia con la mail che usi su Aruba
 
+// Chi siamo (bevotoscano.com/chi-siamo): le persone dietro Bevotoscano.
+export const TEAM = [
+  {
+    nome: "Ronny Bellagotti",
+    iniziali: "RB",
+    ruolo: "Digitale, sviluppo e cantine",
+    testo: "Ha costruito l'app e va a bussare alle cantine: è quello che chiede a tutti qual è il vino più toscano che hanno.",
+  },
+  {
+    nome: "Marianna Dimeo",
+    iniziali: "MD",
+    ruolo: "Sommelier FISAR, contenuti sul vino",
+    testo: "Assaggia, racconta e controlla che quello che scriviamo sul vino sia giusto. Le storie dei vitigni passano da lei.",
+  },
+];
+
 // Le cantine: per ora solo nome, zona e sito. Aggiungi `vinoPiuToscano` quando hai la loro risposta
 // alla domanda del format, e `reel` col link al video su Instagram.
 // Le cantine. Campi facoltativi:
