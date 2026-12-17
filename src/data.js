@@ -5,6 +5,22 @@ export const INSTAGRAM_URL = "https://www.instagram.com/bevotoscano/"; // verifi
 export const RYB_URL = "https://ry-b.it";
 export const CONTACT_EMAIL = "info@bevotoscano.com"; // cambia con la mail che usi su Aruba
 
+// Chi siamo (bevotoscano.com/chi-siamo): le persone dietro Bevotoscano.
+export const TEAM = [
+  {
+    nome: "Marianna Dimeo",
+    iniziali: "MD",
+    ruolo: "Sommelier FISAR",
+    testo: "Viene dal mondo della ristorazione e ha occhio per tutto ciò che fa parte di uno stile di vita autentico: sa riconoscere una bottiglia speciale, ma anche una tavola ben apparecchiata e un'accoglienza sincera.",
+  },
+  {
+    nome: "Ronny Bellagotti",
+    iniziali: "RB",
+    ruolo: "Project manager e marketing",
+    testo: "Anni di eventi culturali e progettazione digitale alle spalle. È lui a tenere insieme i pezzi, dare struttura all'idea e farla diventare un progetto concreto.",
+  },
+];
+
 // Le cantine: per ora solo nome, zona e sito. Aggiungi `vinoPiuToscano` quando hai la loro risposta
 // alla domanda del format, e `reel` col link al video su Instagram.
 // Le cantine. Campi facoltativi:

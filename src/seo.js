@@ -60,6 +60,10 @@ export const PAGINE = {
     title: "Segnala un evento del vino in Toscana | Bevotoscano",
     description: "Organizzi un evento del vino in Toscana? Cantine, enoteche, aziende bus: segnalalo su Bevotoscano, è gratis e richiede due minuti.",
   },
+  "chi-siamo": {
+    title: "Chi siamo | Bevotoscano",
+    description: "Bevotoscano nasce da una mappa delle 22 cantine di Terricciola: Marianna Dimeo, sommelier FISAR, e Ronny Bellagotti raccontano eventi del vino, piccole cantine e chi il vino lo fa.",
+  },
   admin: { title: "Admin | Bevotoscano", description: "", noindex: true },
 };
 
