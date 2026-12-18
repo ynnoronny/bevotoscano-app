@@ -5,6 +5,37 @@
   ],
   "cleanUrls": true,
   "trailingSlash": false,
+  "images": {
+    "sizes": [
+      320,
+      640,
+      960,
+      1280
+    ],
+    "qualities": [
+      70
+    ],
+    "formats": [
+      "image/webp"
+    ],
+    "minimumCacheTTL": 2678400,
+    "localPatterns": [
+      {
+        "pathname": "^/img/.*$",
+        "search": ""
+      }
+    ],
+    "remotePatterns": [
+      {
+        "protocol": "https",
+        "hostname": "**"
+      },
+      {
+        "protocol": "http",
+        "hostname": "**"
+      }
+    ]
+  },
   "rewrites": [
     {
       "source": "/sitemap.xml",
@@ -15,7 +46,7 @@
       "destination": "/api/evento?id=:id"
     },
     {
-      "source": "/((?!api/|assets/|icone/|img/).*)",
+      "source": "/((?!api/|assets/|icone/|img/|_vercel/).*)",
       "destination": "/index.html"
     }
   ],

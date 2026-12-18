@@ -2,9 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { online, tuttiGliAttori, aggiornaAttori, tutteLeNotizie, aggiornaNotizia, registroScanner, salvaRegola } from "./api.js";
 import { fmtData } from "./shared.js";
 import { siglaProvincia, provinciaDi } from "../province.js";
-import Link from "../Link.jsx";
-import { cantinaPercorso } from "../seo.js";
-import { trovaCantina, DIMENSIONI } from "../fasce.js";
+import { DIMENSIONI } from "../fasce.js";
 import { descrizioneVera } from "../racconto.js";
 import { avvisa } from "./avvisi.js";
 import BottoneCrm from "./BottoneCrm.jsx";
@@ -434,28 +432,7 @@ export function Notizie({ onEsci }) {
 
 // I dettagli strutturati della notizia (vini, aziende, punteggi). Si usa anche nel blog.
 // Con "cantine" (nel blog) l'azienda diventa il link alla sua scheda, se la mostriamo.
-export function Dettagli({ d, cantine }) {
-  const righe = Array.isArray(d) ? d.filter((r) => r && (r.vino || r.azienda)) : [];
-  if (!righe.length) return null;
-  return (
-    <ul className="notizia-dettagli">
-      {righe.map((r, i) => (
-        <li key={i}>
-          <b>{r.vino}{r.vino && r.azienda && " · "}<NomeAzienda nome={r.azienda} cantine={cantine} /></b>
-          {(r.comune || r.punteggio != null || r.riconoscimento) && (
-            <span>{[r.comune, r.punteggio != null && `${r.punteggio} punti`, r.riconoscimento].filter(Boolean).join(" · ")}</span>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function NomeAzienda({ nome, cantine }) {
-  const c = nome && cantine && trovaCantina(nome, cantine);
-  if (!c) return nome || null;
-  return <Link className="link" to={cantinaPercorso(c)}>{nome}</Link>;
-}
+export { Dettagli } from "./Dettagli.jsx";
 
 // ---------- Registro dello scanner (sola lettura) e regole ----------
 

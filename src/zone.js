@@ -63,3 +63,6 @@ export const PROVINCE_BOX = {
   Livorno: [[42.72, 9.8], [43.6, 10.68]],
   Pisa: [[43.12, 10.26], [43.85, 11.0]],
 };
+
+// Quanti eventi o cantine per zona del vino (per i numeri sulle zone della mappa e nei filtri).
+export const contaZone = (lista) => lista.reduce((o, x) => { if (x.zona) o[x.zona] = (o[x.zona] || 0) + 1; return o; }, {});

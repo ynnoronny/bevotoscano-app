@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { DOMANDE } from "./quizData.js";
+import { DOMANDE, DAL_GIORNO } from "./quizData.js";
 import { inviaPunteggio, PAESI } from "../leaderboard.js";
 import { Classifica } from "./Classifiche.jsx";
 import ShareButton from "./ShareButton.jsx";
@@ -42,8 +42,7 @@ const GRADIENTE = "linear-gradient(170deg, #432543 0%, #6B2440 45%, #B3243B 80%,
 const titolo = (c) =>
   c >= 80 ? ["Leggenda del vino toscano", "👑"] : c >= 50 ? ["Gran Sommelier di Toscana", "🏆"] : c >= 25 ? ["Enologo di bottega", "🍷"] : c >= 10 ? ["Bevitore curioso", "🍇"] : ["Turista del vino", "🧳"];
 
-// La domanda del giorno (home) lascia qui la sua risposta, così il quiz riparte da lì.
-export const DAL_GIORNO = "bevotoscano-dal-giorno";
+export { DAL_GIORNO };
 function leggiDalGiorno() {
   try { return JSON.parse(sessionStorage.getItem(DAL_GIORNO)); } catch { return null; }
 }

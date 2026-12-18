@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { eventiPubblici } from "./api.js";
 import { km, fmtKm, cercaLuogo, posizioneAttuale, CITTA } from "./geo.js";
 import { ACCESSI, senzaAuto, fmtData, oraNota, conNavetta } from "./shared.js";
-import Mappa from "./Mappa.jsx";
+import Mappa from "./MappaLazy.jsx";
 import CondividiEvento from "./Condividi.jsx";
 import Cuore from "../Cuore.jsx";
 import { copiaEvento } from "../preferiti.js";
 
 import { go } from "../nav.js";
+import { piccola } from "../immagini.js";
 import Link from "../Link.jsx";
 import AggiungiCalendario, { indicazioniUrl } from "./Calendario.jsx";
 import { conProvincia } from "../province.js";
@@ -238,7 +239,7 @@ function Dettaglio({ e, centro }) {
         <Cuore tipo="eventi" id={e.id} nome={e.titolo} copia={() => copiaEvento(e, eventoPercorso(e))} className="cuore--grande" />
       </div>
       {/* la foto o la locandina, in grande: un tocco la apre intera */}
-      {e.immagine && <a href={e.immagine} target="_blank" rel="noopener"><img className="evento-img" src={e.immagine} alt={`Foto di ${e.titolo}`} /></a>}
+      {e.immagine && <a href={e.immagine} target="_blank" rel="noopener"><img className="evento-img" src={piccola(e.immagine, 960)} alt={`Foto di ${e.titolo}`} /></a>}
       <Badges e={e} />
       <AggiungiCalendario e={e} percorso={eventoPercorso(e)} className="cal--pagina" />
       <CondividiEvento e={e} grande />

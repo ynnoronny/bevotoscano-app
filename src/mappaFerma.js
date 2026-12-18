@@ -128,4 +128,5 @@ export function inquadra(map, zona, riquadro) {
 }
 
 // Quanti elementi per zona, da una lista che ha già il campo zona.
-export const contaZone = (lista) => lista.reduce((o, x) => { if (x.zona) o[x.zona] = (o[x.zona] || 0) + 1; return o; }, {});
+// contaZone ora sta in zone.js (non serve leaflet per contare), qui resta per chi la importa da qui
+export { contaZone } from "./zone.js";

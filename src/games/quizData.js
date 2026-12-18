@@ -120,3 +120,6 @@ export const DOMANDE = [
 
 export const DOMANDE_PER_PARTITA = 10;
 export const SECONDI_PER_DOMANDA = 15;
+
+// La domanda del giorno (home) lascia qui la sua risposta, così il quiz riparte da lì.
+export const DAL_GIORNO = "bevotoscano-dal-giorno";
