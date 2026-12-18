@@ -25,6 +25,8 @@ const nonPassato = (e) => new Date(e.fine || e.inizio).getTime() > Date.now() - 
 
 // ---------- chiamate al database ----------
 async function rest(path, { method = "GET", body, token, prefer } = {}) {
+  // chi scrive (admin, segnalazioni) vuole poi vedere subito il dato nuovo
+  if (method !== "GET") svuotaPubblici();
   const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
     method,
     headers: {
@@ -44,9 +46,45 @@ async function rest(path, { method = "GET", body, token, prefer } = {}) {
   return r.status === 204 ? null : r.json().catch(() => null);
 }
 
+// ---------- letture pubbliche, tenute da parte per qualche minuto ----------
+// Eventi, cantine e notizie cambiano poche volte al giorno, ma l'app li chiedeva a ogni
+// cambio di pagina (home, eventi, una cantina...) e a ogni visita aspettava il database.
+// Ora la prima risposta resta in memoria e nel browser per 3 minuti: le pagine dopo
+// si aprono subito, e chi torna sul sito entro quel tempo non aspetta niente.
+const DURATA = 3 * 60 * 1000;
+const PUB = "bevotoscano-pub:";
+const inCorso = new Map();
+function svuotaPubblici() {
+  inCorso.clear();
+  try { Object.keys(localStorage).filter((k) => k.startsWith(PUB)).forEach((k) => localStorage.removeItem(k)); } catch { /* niente */ }
+}
+function pubblico(path) {
+  const ora = Date.now();
+  const v = inCorso.get(path);
+  if (v && ora - v.t < DURATA) return v.p;
+  let salvato = null;
+  try { salvato = JSON.parse(localStorage.getItem(PUB + path) || "null"); } catch { /* niente */ }
+  if (salvato && ora - salvato.t < DURATA) {
+    const p = Promise.resolve(salvato.d);
+    inCorso.set(path, { t: salvato.t, p });
+    return p;
+  }
+  const p = rest(path).then((d) => {
+    try { localStorage.setItem(PUB + path, JSON.stringify({ t: Date.now(), d })); } catch { /* niente */ }
+    return d;
+  }).catch((e) => {
+    inCorso.delete(path);
+    // senza rete: meglio l'ultima copia, anche se vecchia, che una pagina vuota
+    if (salvato) return salvato.d;
+    throw e;
+  });
+  inCorso.set(path, { t: ora, p });
+  return p;
+}
+
 // ---------- pubblico ----------
 export async function eventiPubblici() {
-  if (online()) return rest("eventi_pubblici?select=*&order=inizio.asc");
+  if (online()) return pubblico("eventi_pubblici?select=*&order=inizio.asc");
   return localAll().filter((e) => e.stato === "pubblicato" && nonPassato(e)).sort((a, b) => a.inizio.localeCompare(b.inizio));
 }
 
@@ -223,7 +261,7 @@ export async function aggiornaAttori(ids, campi) {
 }
 // Le realtà approvate, per la sezione Cantine dell'app.
 export async function attoriPubblici() {
-  if (online()) return rest("attori_pubblici?select=*&order=nome.asc");
+  if (online()) return pubblico("attori_pubblici?select=*&order=nome.asc");
   return attoriLocali().filter((a) => a.stato === "approvato");
 }
 
@@ -237,7 +275,7 @@ export async function aggiornaNotizia(id, campi) {
 }
 export async function notiziePubbliche() {
   if (!online()) return [];
-  return rest("notizie?select=id,categoria,titolo,sintesi,dettagli,aziende,fonte_nome,fonte_url,fonte_url_2,data_fonte,approvato&stato=eq.pubblicata&order=approvato.desc");
+  return pubblico("notizie?select=id,categoria,titolo,sintesi,dettagli,aziende,fonte_nome,fonte_url,fonte_url_2,data_fonte,approvato&stato=eq.pubblicata&order=approvato.desc");
 }
 
 // ---------- registro dello scanner (solo lettura, tranne le regole) ----------
