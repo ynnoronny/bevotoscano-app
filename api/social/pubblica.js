@@ -1,0 +1,164 @@
+// La pubblicazione automatica su Instagram e Facebook. La fa partire Vercel ogni mattina
+// (vercel.json → crons), oppure a mano con ?giorno=2026-12-18.
+//   - ogni giorno: storia Instagram "La cantina del giorno" (con il tag alla cantina, se ha un profilo)
+//     e un post sulla pagina Facebook con il link cliccabile alla scheda
+//   - il venerdì: carosello Instagram "Questo weekend" (copertina + un evento per slide, con i tag),
+//     la copertina anche come storia, e un post Facebook con tutte le foto e il link agli eventi
+//
+// Variabili d'ambiente su Vercel (le inserisce Ronny, mai in chat):
+//   META_PAGE_TOKEN  token della pagina Facebook Bevotoscano (quello "che non scade")
+//   SOCIAL_ATTIVO    "1" per pubblicare davvero; senza, fa solo la prova e dice cosa pubblicherebbe
+//   CRON_SECRET      lo usa Vercel per far partire la pubblicazione: nessun altro può farlo
+//   facoltative: META_PAGE_ID e META_IG_ID (se mancano li chiede a Meta), SOCIAL_FB=0 per non
+//   pubblicare su Facebook, SOCIAL_CANTINA=0 o SOCIAL_WEEKEND=0 per spegnere una rubrica
+//
+// Prova senza pubblicare (aperta a tutti, mostra solo dati pubblici):
+//   bevotoscano.com/api/social/pubblica?prova=1&giorno=2026-12-18
+import { giornoRoma, valido, eVenerdi, didascaliaWeekend, didascaliaCantina } from "../../src/social/piano.js";
+import { weekend, cantinaDi, origineDi } from "../_social/dati.js";
+
+const VERSIONE = process.env.META_API_VERSION || "v25.0";
+const GRAPH = `https://graph.facebook.com/${VERSIONE}`;
+const acceso = (nome) => process.env[nome] !== "0";
+
+async function graph(percorso, parametri = {}, metodo = "POST") {
+  const corpo = new URLSearchParams();
+  for (const [k, v] of Object.entries(parametri)) if (v !== undefined && v !== null) corpo.append(k, typeof v === "string" ? v : JSON.stringify(v));
+  corpo.append("access_token", process.env.META_PAGE_TOKEN);
+  const url = metodo === "GET" ? `${GRAPH}/${percorso}?${corpo}` : `${GRAPH}/${percorso}`;
+  const r = await fetch(url, { method: metodo, body: metodo === "GET" ? undefined : corpo, signal: AbortSignal.timeout(25000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) {
+    const e = new Error(j.error?.error_user_msg || j.error?.message || `Meta ${r.status}`);
+    e.meta = j.error;
+    throw e;
+  }
+  return j;
+}
+
+// La pagina e il profilo Instagram collegato, dal token stesso (se non sono nelle variabili)
+async function account() {
+  const pagina = process.env.META_PAGE_ID || (await graph("me", { fields: "id" }, "GET")).id;
+  const ig = process.env.META_IG_ID || (await graph(pagina, { fields: "instagram_business_account" }, "GET")).instagram_business_account?.id;
+  if (!ig) throw new Error("La pagina Facebook non ha un profilo Instagram professionale collegato");
+  return { pagina, ig };
+}
+
+// Instagram prepara il contenuto (scarica le immagini) prima di poterlo pubblicare: aspettiamo che sia pronto
+async function aspettaPronto(id) {
+  for (let i = 0; i < 12; i++) {
+    const { status_code } = await graph(id, { fields: "status_code" }, "GET");
+    if (status_code === "FINISHED") return;
+    if (status_code === "ERROR" || status_code === "EXPIRED") throw new Error(`Instagram non ha accettato il contenuto (${status_code})`);
+    await new Promise((r) => setTimeout(r, 2500));
+  }
+  throw new Error("Instagram ci mette troppo a preparare il contenuto");
+}
+async function pubblicaIg(ig, contenitore) {
+  await aspettaPronto(contenitore);
+  return (await graph(`${ig}/media_publish`, { creation_id: contenitore })).id;
+}
+
+// Storia con il tag: se Instagram rifiuta il tag sulle storie, la ripubblica senza
+async function storiaIg(ig, image_url, tag) {
+  if (tag) {
+    try {
+      const { id } = await graph(`${ig}/media`, { media_type: "STORIES", image_url, user_tags: [{ username: tag }] });
+      return { id: await pubblicaIg(ig, id), tag: true };
+    } catch (e) {
+      const { id } = await graph(`${ig}/media`, { media_type: "STORIES", image_url });
+      return { id: await pubblicaIg(ig, id), tag: false, notaTag: e.message };
+    }
+  }
+  const { id } = await graph(`${ig}/media`, { media_type: "STORIES", image_url });
+  return { id: await pubblicaIg(ig, id) };
+}
+
+async function caroselloIg(ig, slide, caption) {
+  const figli = [];
+  for (const s of slide) {
+    const tag = s.tag ? [{ username: s.tag, x: 0.5, y: 0.85 }] : undefined;
+    let r;
+    try { r = await graph(`${ig}/media`, { image_url: s.url, is_carousel_item: "true", user_tags: tag }); }
+    catch (e) { if (!tag) throw e; r = await graph(`${ig}/media`, { image_url: s.url, is_carousel_item: "true" }); } // profilo sbagliato: senza tag
+    figli.push(r.id);
+  }
+  for (const f of figli) await aspettaPronto(f);
+  const { id } = await graph(`${ig}/media`, { media_type: "CAROUSEL", children: figli.join(","), caption });
+  return pubblicaIg(ig, id);
+}
+
+// Facebook: un post con una o più foto e il testo (lì i link sono cliccabili)
+async function postFb(pagina, urls, message) {
+  if (urls.length === 1) return (await graph(`${pagina}/photos`, { url: urls[0], message })).post_id;
+  const foto = [];
+  for (const url of urls) foto.push((await graph(`${pagina}/photos`, { url, published: "false" })).id);
+  const parametri = { message };
+  foto.forEach((id, i) => { parametri[`attached_media[${i}]`] = { media_fbid: id }; });
+  return (await graph(`${pagina}/feed`, parametri)).id;
+}
+
+// Cosa si pubblica quel giorno, con le immagini e i testi
+async function piano(g, origine) {
+  const img = (q) => `${origine}/api/social/immagine?${new URLSearchParams({ ...q, data: g })}`;
+  const lavori = [];
+  if (acceso("SOCIAL_CANTINA")) {
+    const c = await cantinaDi(g);
+    if (c) lavori.push({
+      tipo: "cantina", cantina: { id: c.id, nome: c.nome, instagram: c.instagram || null },
+      storia: img({ tipo: "cantina" }), post: img({ tipo: "cantina", formato: "post" }),
+      testoFacebook: didascaliaCantina(c, { perFacebook: true }),
+    });
+  }
+  if (acceso("SOCIAL_WEEKEND") && eVenerdi(g)) {
+    const ev = await weekend(g);
+    if (ev.length) lavori.push({
+      tipo: "weekend",
+      slide: [{ url: img({ tipo: "copertina" }) }, ...ev.map((e, i) => ({ url: img({ tipo: "evento", n: String(i + 1) }), evento: e.titolo, tag: e._ig || null }))],
+      storia: img({ tipo: "storia-weekend" }),
+      didascalia: didascaliaWeekend(ev, g),
+      testoFacebook: didascaliaWeekend(ev, g, { perFacebook: true }),
+    });
+  }
+  return lavori;
+}
+
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  const g = valido(req.query.giorno) ? String(req.query.giorno) : giornoRoma();
+  const autorizzato = !!process.env.CRON_SECRET && req.headers.authorization === `Bearer ${process.env.CRON_SECRET}`;
+  const prova = req.query.prova === "1" || !autorizzato || process.env.SOCIAL_ATTIVO !== "1" || !process.env.META_PAGE_TOKEN;
+
+  let lavori;
+  try { lavori = await piano(g, origineDi(req)); }
+  catch (e) { return res.status(500).json({ giorno: g, errore: `Dati non disponibili: ${e.message}` }); }
+
+  if (prova) {
+    const manca = [!process.env.META_PAGE_TOKEN && "META_PAGE_TOKEN", process.env.SOCIAL_ATTIVO !== "1" && "SOCIAL_ATTIVO=1", !process.env.CRON_SECRET && "CRON_SECRET"].filter(Boolean);
+    return res.status(200).json({ giorno: g, prova: true, ...(manca.length ? { perPubblicareServe: manca } : {}), lavori });
+  }
+
+  let pagina, ig;
+  try { ({ pagina, ig } = await account()); }
+  catch (e) { console.error("social account", e.message); return res.status(502).json({ giorno: g, errore: `Meta: ${e.message}` }); }
+  const fatto = [];
+  for (const l of lavori) {
+    const esito = { tipo: l.tipo };
+    try {
+      if (l.tipo === "cantina") {
+        Object.assign(esito, { storia: await storiaIg(ig, l.storia, l.cantina.instagram) });
+        if (acceso("SOCIAL_FB")) esito.facebook = await postFb(pagina, [l.post], l.testoFacebook);
+      } else {
+        esito.carosello = await caroselloIg(ig, l.slide, l.didascalia);
+        esito.storia = await storiaIg(ig, l.storia, null);
+        if (acceso("SOCIAL_FB")) esito.facebook = await postFb(pagina, l.slide.map((s) => s.url), l.testoFacebook);
+      }
+    } catch (e) {
+      esito.errore = e.message;
+      console.error("social", l.tipo, e.message, e.meta || "");
+    }
+    fatto.push(esito);
+  }
+  console.log("social", g, JSON.stringify(fatto));
+  return res.status(fatto.some((f) => f.errore) ? 502 : 200).json({ giorno: g, fatto });
+}

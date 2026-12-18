@@ -1,0 +1,138 @@
+// Le immagini per Instagram e Facebook, disegnate sul server: satori trasforma i blocchi qui sotto
+// in un disegno vettoriale (con i caratteri del sito), sharp lo trasforma in JPEG (Instagram
+// accetta solo JPEG). Stessi colori e caratteri della storia evento del sito (src/eventi/storia.js).
+import { readFileSync } from "node:fs";
+import satori from "satori";
+import sharp from "sharp";
+import { dataSlide, luogoEvento, prezzoBreve, quandoBreve, etichettaWeekend, weekendDi, SITO_BREVE } from "../../src/social/piano.js";
+import { conProvincia } from "../../src/province.js";
+
+const font = (f) => readFileSync(new URL(`../_fonts/${f}`, import.meta.url));
+let FONTS;
+const caratteri = () => (FONTS ||= [
+  { name: "Garamond", data: font("eb-garamond-latin-800-normal.woff"), weight: 800, style: "normal" },
+  { name: "Garamond", data: font("eb-garamond-latin-500-italic.woff"), weight: 500, style: "italic" },
+  { name: "Inter", data: font("inter-latin-400-normal.woff"), weight: 400, style: "normal" },
+  { name: "Inter", data: font("inter-latin-600-normal.woff"), weight: 600, style: "normal" },
+  { name: "Inter", data: font("inter-latin-800-normal.woff"), weight: 800, style: "normal" },
+]);
+
+const CREMA = "#F5F0E8", VIOLA = "#2E1830", VINO = "#722F37";
+const TEMI = [
+  { fondo: ["#2E1830", "#432543", "#722F37"], accento: "#E9C98F" },
+  { fondo: ["#3A1520", "#722F37", "#B8935A"], accento: "#FFE3B0" },
+  { fondo: ["#1C2230", "#432543", "#8A4A52"], accento: "#E9C98F" },
+];
+const tema = (n) => TEMI[Math.abs(Number(n) || 0) % TEMI.length];
+const sfondo = (t) => `linear-gradient(160deg, ${t.fondo[0]} 0%, ${t.fondo[1]} 50%, ${t.fondo[2]} 100%)`;
+
+// h("div", { stile }, figli…): i blocchi che capisce satori (come JSX, senza compilatore)
+const h = (type, style = {}, ...children) => {
+  const figli = children.flat().filter((c) => c !== null && c !== undefined && c !== false && c !== "");
+  return { type, props: { style: { display: "flex", boxSizing: "border-box", ...style }, children: figli.length === 1 ? figli[0] : figli } };
+};
+const img = (src, style) => ({ type: "img", props: { src, style } });
+const SERIF = "Garamond", SANS = "Inter";
+const taglia = (s, n) => { s = String(s || "").trim(); return s.length > n ? `${s.slice(0, n - 1).replace(/\s+\S*$/, "")}…` : s; };
+// più lungo il titolo, più piccolo il carattere
+const misura = (s, grande, piccolo, lungo = 60) => Math.round(grande - (grande - piccolo) * Math.min(1, Math.max(0, (String(s).length - 18) / (lungo - 18))));
+
+const marchio = (t, size = 62, ombra = false) => h("div", { flexDirection: "column", alignItems: "center", ...(ombra ? { textShadow: "0 2px 12px rgba(0,0,0,0.7)" } : {}) },
+  h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: size, color: CREMA }, "Bevotoscano"),
+  h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: Math.round(size * 0.56), color: t.accento, marginTop: -4 }, "Il vino da vivere"));
+
+const pillola = (testo, { chiara = false, verde = false, size = 36 } = {}) => h("div", {
+  padding: "14px 34px", borderRadius: 60, fontFamily: SANS, fontWeight: 800, fontSize: size,
+  background: verde ? "#2F7A4A" : chiara ? CREMA : "rgba(245,240,232,0.16)", color: verde ? "#fff" : chiara ? VIOLA : CREMA,
+}, testo);
+
+const piede = (testo, size = 36) => h("div", { justifyContent: "center", width: "100%" },
+  h("div", { padding: "22px 44px", borderRadius: 60, background: "rgba(245,240,232,0.16)", color: CREMA, fontFamily: SANS, fontWeight: 600, fontSize: size }, testo));
+
+// ---------- carosello del venerdì (1080x1350, 4:5) ----------
+function copertina(eventi, g, H) {
+  const t = tema(3);
+  const storia = H > 1500;
+  const elenco = eventi.slice(0, storia ? 7 : 5);
+  return h("div", { width: 1080, height: H, flexDirection: "column", alignItems: "center", background: sfondo(t), padding: storia ? "150px 80px 130px" : "80px 80px 70px" },
+    marchio(t),
+    h("div", { flexDirection: "column", alignItems: "center", marginTop: storia ? 120 : 60 },
+      h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 34, letterSpacing: 8, color: t.accento }, "EVENTI DEL VINO IN TOSCANA"),
+      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 120, color: CREMA, marginTop: 10, lineHeight: 1, whiteSpace: "nowrap" }, "Questo weekend"),
+      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 62, color: t.accento, marginTop: 18 }, etichettaWeekend(weekendDi(g)))),
+    h("div", { flexDirection: "column", width: "100%", marginTop: storia ? 90 : 50, gap: storia ? 26 : 20 },
+      elenco.map((e) => h("div", { alignItems: "center", gap: 24, padding: "18px 28px", borderRadius: 26, background: "rgba(245,240,232,0.10)" },
+        h("div", { flexShrink: 0, width: 210, fontFamily: SANS, fontWeight: 800, fontSize: 30, color: t.accento }, quandoBreve(e, g)),
+        h("div", { flexDirection: "column", flexGrow: 1, flexShrink: 1 },
+          h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 40, color: CREMA, lineHeight: 1.1 }, taglia(e.titolo, 48)),
+          e.comune ? h("div", { fontFamily: SANS, fontSize: 28, color: "rgba(245,240,232,0.8)", marginTop: 4 }, conProvincia(e.comune)) : null))),
+      eventi.length > elenco.length ? h("div", { justifyContent: "center", fontFamily: SANS, fontWeight: 600, fontSize: 30, color: t.accento }, `e altri ${eventi.length - elenco.length}`) : null),
+    h("div", { flexGrow: 1 }),
+    storia ? piede(`${SITO_BREVE}/eventi/weekend`, 40) : piede("Scorri per i dettagli  »"));
+}
+
+function slideEvento(e, i, tot, ig) {
+  const t = tema(e.id);
+  const d = dataSlide(e);
+  const pillole = [prezzoBreve(e)].filter(Boolean);
+  return h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", background: sfondo(t), padding: "64px 80px 60px" },
+    h("div", { width: "100%", justifyContent: "space-between", alignItems: "center" },
+      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 46, color: CREMA }, "Bevotoscano"),
+      h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 30, color: t.accento }, `${i} / ${tot}`)),
+    // la data come un foglio di calendario
+    h("div", { flexDirection: "column", alignItems: "center", width: 380, marginTop: 50, borderRadius: 32, background: "rgba(245,240,232,0.95)", overflow: "hidden" },
+      h("div", { width: "100%", justifyContent: "center", padding: "16px 0", background: t.fondo[1], color: CREMA, fontFamily: SANS, fontWeight: 800, fontSize: 32, letterSpacing: 6 }, d.sopra.toUpperCase()),
+      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: d.numero.length > 5 ? 76 : d.numero.length > 2 ? 110 : 150, color: VIOLA, lineHeight: 1.05, marginTop: 6 }, d.numero),
+      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 48, color: VINO, marginBottom: 18 }, d.sotto)),
+    d.ora ? h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 36, color: t.accento, marginTop: 26 }, d.ora) : null,
+    h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: misura(e.titolo, 96, 62, 90), color: CREMA, textAlign: "center", lineHeight: 1.05, marginTop: 34, justifyContent: "center" }, taglia(e.titolo, 110)),
+    h("div", { fontFamily: SANS, fontSize: 36, color: "rgba(245,240,232,0.9)", textAlign: "center", marginTop: 26, justifyContent: "center" }, taglia(luogoEvento(e), 80)),
+    e.vini ? h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 40, color: t.accento, textAlign: "center", marginTop: 18, justifyContent: "center" }, taglia(`Nel bicchiere: ${e.vini}`, 80)) : null,
+    pillole.length ? h("div", { gap: 18, marginTop: 30 }, pillole.map((p) => pillola(p, { chiara: p !== "Gratis", verde: p === "Gratis" }))) : null,
+    h("div", { flexGrow: 1 }),
+    ig ? h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 32, color: t.accento, marginBottom: 18 }, `@${ig}`) : null,
+    piede(`${SITO_BREVE}/eventi/${e.id}`, 34));
+}
+
+// ---------- la cantina del giorno (storia 1080x1920, o post 1080x1350 per Facebook) ----------
+function cantina(c, foto, H) {
+  const t = tema(String(c.id).length + (c.nome || "").length);
+  const storia = H > 1500;
+  const altoFoto = storia ? 980 : 640;
+  const fine = Math.round((altoFoto / H) * 100);
+  return h("div", { width: 1080, height: H, flexDirection: "column", background: `linear-gradient(180deg, ${t.fondo[1]} 0%, ${t.fondo[1]} ${fine}%, ${t.fondo[2]} 100%)`, position: "relative" },
+    h("div", { width: 1080, height: altoFoto, position: "relative" },
+      foto ? img(foto, { width: 1080, height: altoFoto, objectFit: "cover" }) : null,
+      // sfumatura in basso, così la foto si unisce al fondo
+      h("div", { position: "absolute", left: 0, top: 0, width: 1080, height: altoFoto, background: `linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.25) 22%, rgba(0,0,0,0) 40%, rgba(0,0,0,0) 60%, ${t.fondo[1]} 100%)` }),
+      h("div", { position: "absolute", top: storia ? 130 : 50, left: 0, width: 1080, justifyContent: "center" }, marchio(t, storia ? 62 : 52, true))),
+    h("div", { flexDirection: "column", alignItems: "center", padding: storia ? "10px 90px 0" : "0 80px", marginTop: 10 },
+      h("div", { padding: "12px 30px", borderRadius: 50, background: t.accento, color: VIOLA, fontFamily: SANS, fontWeight: 800, fontSize: 30, letterSpacing: 5 }, "LA CANTINA DEL GIORNO"),
+      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: misura(c.nome, storia ? 110 : 96, 70, 40), color: CREMA, textAlign: "center", lineHeight: 1.05, marginTop: 30, justifyContent: "center" }, c.nome),
+      c.comune ? h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 48, color: t.accento, marginTop: 14 }, conProvincia(c.comune)) : null,
+      c.descrizione ? h("div", { fontFamily: SANS, fontSize: storia ? 38 : 34, color: "rgba(245,240,232,0.92)", textAlign: "center", lineHeight: 1.4, marginTop: 30, justifyContent: "center" }, taglia(c.descrizione, storia ? 200 : 150)) : null),
+    h("div", { flexGrow: 1 }),
+    h("div", { flexDirection: "column", alignItems: "center", padding: storia ? "0 0 150px" : "0 0 56px", gap: 18 },
+      c.instagram ? h("div", { fontFamily: SANS, fontWeight: 800, fontSize: storia ? 46 : 38, color: CREMA }, `@${c.instagram}`) : null,
+      piede(`${SITO_BREVE}/cantine/${c.id}`, storia ? 36 : 32)));
+}
+
+// ---------- foto: scaricata e rimpicciolita, poi passata a satori come dati ----------
+export async function fotoComeDati(url, w = 1080, hgt = 980) {
+  if (!url) return null;
+  try {
+    const r = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "Mozilla/5.0 (compatible; BevotoscanoSocial/1.0)" } });
+    if (!r.ok || !/^image\//.test(r.headers.get("content-type") || "image/")) return null;
+    const buf = await sharp(Buffer.from(await r.arrayBuffer())).rotate().resize(w, hgt, { fit: "cover" }).jpeg({ quality: 82 }).toBuffer();
+    return `data:image/jpeg;base64,${buf.toString("base64")}`;
+  } catch { return null; }
+}
+
+async function jpeg(albero, W, H) {
+  const svg = await satori(albero, { width: W, height: H, fonts: caratteri() });
+  return sharp(Buffer.from(svg)).jpeg({ quality: 88, chromaSubsampling: "4:4:4" }).toBuffer();
+}
+
+export const immagineCopertina = (eventi, g, { storia = false } = {}) => jpeg(copertina(eventi, g, storia ? 1920 : 1350), 1080, storia ? 1920 : 1350);
+export const immagineEvento = (e, i, tot, ig) => jpeg(slideEvento(e, i, tot, ig), 1080, 1350);
+export const immagineCantina = (c, foto, { storia = true } = {}) => jpeg(cantina(c, foto, storia ? 1920 : 1350), 1080, storia ? 1920 : 1350);

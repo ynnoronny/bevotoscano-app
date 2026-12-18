@@ -47,5 +47,17 @@
         }
       ]
     }
-  ]
+  ],
+  "crons": [
+    {
+      "path": "/api/social/pubblica",
+      "schedule": "0 7 * * *"
+    }
+  ],
+  "functions": {
+    "api/social/*.js": {
+      "includeFiles": "api/_fonts/**",
+      "maxDuration": 300
+    }
+  }
 }
