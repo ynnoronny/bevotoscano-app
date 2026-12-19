@@ -45,16 +45,45 @@ export function etichettaWeekend({ venerdi, domenica }) {
     : `${a.getUTCDate()} ${MESI[a.getUTCMonth()]} – ${b.getUTCDate()} ${MESI[b.getUTCMonth()]}`;
 }
 
+// Stesso organizzatore (o, senza organizzatore, stesso titolo) = stesso evento: una slide sola,
+// con le date dalla prima all'ultima, anche se sono schede diverse in giorni diversi.
+const chiaveEvento = (e) => {
+  const n = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  return n(e.org_nome) ? `org:${n(e.org_nome)}` : `tit:${n(e.titolo)}`;
+};
+export function accorpaEventi(lista) {
+  const per = new Map();
+  for (const e of lista) {
+    const k = chiaveEvento(e);
+    const prima = per.get(k);
+    if (!prima) { per.set(k, { ...e }); continue; }
+    const fine = (x) => x.fine || x.inizio;
+    if (String(fine(e)) > String(fine(prima))) prima.fine = fine(e);
+    if (String(e.inizio) < String(prima.inizio)) prima.inizio = e.inizio;
+    if (!prima.immagine && e.immagine) prima.immagine = e.immagine;
+  }
+  return [...per.values()];
+}
+
 // Gli eventi del weekend: quelli che si svolgono (anche solo in parte) tra venerdì e domenica.
 export function eventiDelWeekend(eventi, g, max = 9) {
   const { venerdi, domenica } = weekendDi(g);
-  return (eventi || [])
+  const lista = (eventi || [])
     .filter((e) => {
       const da = giornoRoma(e.inizio), a = e.fine ? giornoRoma(e.fine) : da;
       // di sabato o domenica, solo quelli che ci sono ancora
       return da <= domenica && a >= (g > venerdi ? g : venerdi);
     })
+    .sort((x, y) => String(x.inizio).localeCompare(String(y.inizio)));
+  return accorpaEventi(lista).slice(0, max);
+}
+
+// Gli eventi di quel giorno (anche quelli di più giorni che lo comprendono), per la storia "Oggi"
+export function eventiDelGiorno(eventi, g, max = 3) {
+  return (eventi || [])
+    .filter((e) => { const da = giornoRoma(e.inizio), a = e.fine ? giornoRoma(e.fine) : da; return da <= g && a >= g; })
     .sort((x, y) => String(x.inizio).localeCompare(String(y.inizio)))
+    .reduce((acc, e) => (acc.some((x) => chiaveEvento(x) === chiaveEvento(e)) ? acc : [...acc, e]), [])
     .slice(0, max);
 }
 

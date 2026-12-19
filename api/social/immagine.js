@@ -3,6 +3,7 @@
 //   /api/social/immagine?tipo=evento&n=1&data=2026-12-18       slide n del carosello (un evento)
 //   /api/social/immagine?tipo=riepilogo&data=2026-12-18        penultima slide: gli eventi per giorno
 //   /api/social/immagine?tipo=segnala&data=2026-12-18          ultima slide: foto e "Hai un evento da segnalarci?"
+//   /api/social/immagine?tipo=oggi&n=1&data=2026-12-20          storia "Oggi" con la slide dell'evento n di quel giorno
 //   /api/social/immagine?tipo=storia-weekend&data=2026-12-18   la copertina come storia (9:16)
 //   /api/social/immagine?tipo=cantina&data=2026-12-18          storia "La cantina del giorno" (9:16)
 //   /api/social/immagine?tipo=cantina&formato=post&data=…      la stessa in 4:5, per Facebook
@@ -11,8 +12,8 @@
 // Senza data vale oggi. Instagram scarica queste immagini da qui quando pubblichiamo.
 import { giornoRoma, valido } from "../../src/social/piano.js";
 import { lunario } from "../../src/lunario.js";
-import { immagineCopertina, immagineEvento, immagineCantina, immagineSegnala, immagineDetto, immagineOroscopoCopertina, immagineOroscopoSegno, immagineOroscopoChiusura, fotoComeDati } from "../_social/grafica.js";
-import { weekend, cantinaDi, fotoCantina, fotoEvento, fotoNostra, fotoNoi, FOTO_NOSTRE, origineDi, oroscopoDelMese } from "../_social/dati.js";
+import { immagineCopertina, immagineEvento, immagineOggi, immagineCantina, immagineSegnala, immagineDetto, immagineOroscopoCopertina, immagineOroscopoSegno, immagineOroscopoChiusura, fotoComeDati } from "../_social/grafica.js";
+import { weekend, eventiDiOggi, cantinaDi, fotoCantina, fotoDegliEventi, fotoNostra, fotoNoi, FOTO_NOSTRE, origineDi, oroscopoDelMese } from "../_social/dati.js";
 import { SEGNI } from "../../src/games/oroscopoData.js";
 
 export default async function handler(req, res) {
@@ -24,8 +25,9 @@ export default async function handler(req, res) {
       const ev = await weekend(g);
       if (!ev.length) return res.status(404).send("Nessun evento nel weekend");
       // una miniatura per evento, tutte insieme
-      const miniature = await Promise.all(ev.slice(0, 7).map(async (e, i) => {
-        for (const u of fotoEvento(e, origineDi(req), i, g)) { const f = await fotoComeDati(u, 220, 220); if (f) return f; }
+      const liste = await fotoDegliEventi(ev.slice(0, 7), origineDi(req), g);
+      const miniature = await Promise.all(liste.map(async (l) => {
+        for (const u of l) { const f = await fotoComeDati(u, 220, 220); if (f) return f; }
         return null;
       }));
       buf = await immagineCopertina(ev.map((e, i) => ({ ...e, _foto: miniature[i] || null })), g, { storia: tipo === "storia-weekend", finale: tipo === "riepilogo" });
@@ -35,8 +37,19 @@ export default async function handler(req, res) {
       const e = ev[n - 1];
       if (!e) return res.status(404).send("Evento non trovato");
       let foto = null;
-      for (const u of fotoEvento(e, origineDi(req), n - 1, g)) if ((foto = await fotoComeDati(u, 1080, 470))) break;
+      const liste = await fotoDegliEventi(ev.slice(0, n), origineDi(req), g);
+      for (const u of liste[n - 1]) if ((foto = await fotoComeDati(u, 1080, 470))) break;
       buf = await immagineEvento(e, n, ev.length, e._ig, foto);
+    } else if (tipo === "oggi") {
+      // storia "Oggi": la slide dell'evento n di oggi
+      const ev = await eventiDiOggi(g);
+      const n = Number(req.query.n) || 1;
+      const e = ev[n - 1];
+      if (!e) return res.status(404).send("Nessun evento oggi");
+      let foto = null;
+      const liste = await fotoDegliEventi(ev.slice(0, n), origineDi(req), g);
+      for (const u of liste[n - 1]) if ((foto = await fotoComeDati(u, 1080, 470))) break;
+      buf = await immagineOggi(e, e._ig, foto);
     } else if (tipo === "segnala") {
       buf = await immagineSegnala(await fotoComeDati(fotoNoi(origineDi(req), Math.floor(Date.parse(g) / (7 * 864e5))), 1080, 1350));
     } else if (tipo === "oroscopo") {

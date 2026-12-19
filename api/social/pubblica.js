@@ -19,7 +19,7 @@
 // Controllo del token (dice solo il nome della pagina e del profilo Instagram collegati):
 //   bevotoscano.com/api/social/pubblica?verifica=1
 import { giornoRoma, valido, eVenerdi, didascaliaWeekend, didascaliaCantina } from "../../src/social/piano.js";
-import { weekend, cantinaDi, origineDi, oroscopoDaPubblicare, didascaliaOroscopo } from "../_social/dati.js";
+import { weekend, eventiDiOggi, cantinaDi, origineDi, oroscopoDaPubblicare, didascaliaOroscopo } from "../_social/dati.js";
 import { specchioDelGiorno } from "./riallinea.js";
 
 const VERSIONE = process.env.META_API_VERSION || "v25.0";
@@ -144,6 +144,11 @@ async function piano(g, origine, { solo = null, weekendOggi = false } = {}) {
       testoFacebook: didascaliaWeekend(ev, g, { perFacebook: true }),
     });
   }
+  // ogni giorno con eventi: una storia "Oggi" per evento (al massimo 3), con il tag di chi lo organizza
+  if (acceso("SOCIAL_OGGI") && vuoi("oggi")) {
+    const ev = await eventiDiOggi(g);
+    ev.forEach((e, i) => lavori.push({ tipo: "oggi", evento: e.titolo, tag: e._ig || null, storia: img({ tipo: "oggi", n: String(i + 1) }) }));
+  }
   if (acceso("SOCIAL_OROSCOPO") && vuoi("oroscopo")) {
     const m = oroscopoDaPubblicare(g);
     if (m) lavori.push({
@@ -165,7 +170,7 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const g = valido(req.query.giorno) ? String(req.query.giorno) : giornoRoma();
   const autorizzato = !!process.env.CRON_SECRET && (req.headers.authorization === `Bearer ${process.env.CRON_SECRET}` || req.query.chiave === process.env.CRON_SECRET);
-  // a mano: ?solo=cantina,weekend,specchio,detto,oroscopo per fare solo alcune cose; ?weekend=1 per il carosello anche se non è venerdì
+  // a mano: ?solo=cantina,weekend,specchio,detto,oroscopo,oggi per fare solo alcune cose; ?weekend=1 per il carosello anche se non è venerdì
   const solo = req.query.solo ? String(req.query.solo).split(",") : null;
   const weekendOggi = req.query.weekend === "1";
   const prova = req.query.prova === "1" || !autorizzato || process.env.SOCIAL_ATTIVO !== "1" || !process.env.META_PAGE_TOKEN;
@@ -230,6 +235,8 @@ export default async function handler(req, res) {
           }
           if (acceso("SOCIAL_FB")) esito.facebook = await postFb(pagina, l.slide.map((x) => x.url), l.testoFacebook);
         }
+      } else if (l.tipo === "oggi") {
+        esito.storia = await storiaIg(ig, l.storia, l.tag);
       } else if (l.tipo === "detto") {
         esito.storia = await storiaIg(ig, l.storia, null);
       } else if (l.tipo === "cantina") {

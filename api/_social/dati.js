@@ -1,7 +1,7 @@
 // I dati per le pubblicazioni: eventi pubblicati e cantine dal database (chiave pubblica, come il sito).
 import { leggiEventi } from "../../scripts/eventi-db.mjs";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../../src/config.js";
-import { cantineDaRaccontare, cantinaDelGiorno, eventiDelWeekend, igEvento } from "../../src/social/piano.js";
+import { cantineDaRaccontare, cantinaDelGiorno, eventiDelWeekend, eventiDelGiorno, igEvento } from "../../src/social/piano.js";
 
 async function leggiAttori() {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return [];
@@ -18,6 +18,12 @@ export async function cantinaDi(g) {
 }
 
 // Gli eventi del weekend, ognuno con il profilo Instagram di chi lo organizza (se lo troviamo) in _ig
+export async function eventiDiOggi(g) {
+  const [eventi, attori] = await Promise.all([leggiEventi(), leggiAttori().catch(() => [])]);
+  const cantine = cantineDaRaccontare(attori);
+  return eventiDelGiorno(eventi, g, 3).map((e) => ({ ...e, _ig: igEvento(e, cantine) }));
+}
+
 export async function weekend(g) {
   const [eventi, attori] = await Promise.all([leggiEventi(), leggiAttori().catch(() => [])]);
   const cantine = cantineDaRaccontare(attori);
@@ -46,8 +52,38 @@ export function fotoEvento(e, origine, i = 0, g = "") {
   const nostra = fotoNostra(origine, g, i);
   const sito = (u) => { try { return new URL(u).origin; } catch { return null; } };
   const q = (s) => `${origine}/api/foto-cantina?${new URLSearchParams({ sito: s, nome: e.org_nome || "", comune: e.comune || "" })}`;
-  return [e.immagine, ...[e.link, e.fonte_url].map(sito).filter(Boolean).map(q), nostra]
+  // prima la pagina dell'evento (ogni evento la sua anteprima), poi il sito di chi lo pubblica
+  const pagine = [e.link, e.fonte_url].filter((u) => /^https?:\/\//.test(u || ""));
+  return [e.immagine, ...pagine.map(q), ...pagine.map(sito).filter(Boolean).map(q), nostra]
     .filter((u, i, l) => u && l.indexOf(u) === i);
+}
+
+// Dove porta davvero una foto: /api/foto-cantina rimanda (302) alla foto trovata; 404 = niente foto
+async function dovePorta(u) {
+  if (!u.includes("/api/foto-cantina?")) return u;
+  try {
+    const r = await fetch(u, { redirect: "manual", signal: AbortSignal.timeout(9000) });
+    return r.status >= 300 && r.status < 400 ? r.headers.get("location") : null;
+  } catch { return null; }
+}
+
+// Le foto candidate di ogni evento della lista, senza ripetere quelle già scelte per gli eventi prima
+// (due eventi dello stesso portale avevano la stessa anteprima). In fondo c'è sempre una foto nostra diversa.
+export async function fotoDegliEventi(eventi, origine, g) {
+  const usate = new Set();
+  const out = [];
+  for (const [i, e] of eventi.entries()) {
+    const lista = fotoEvento(e, origine, i, g);
+    const nostra = lista[lista.length - 1];
+    const buone = [];
+    for (const u of lista.slice(0, -1)) {
+      const vera = await dovePorta(u);
+      if (vera && !usate.has(vera) && !buone.includes(vera)) buone.push(vera);
+    }
+    if (buone[0]) usate.add(buone[0]);
+    out.push([...buone, nostra]);
+  }
+  return out;
 }
 
 // L'oroscopo del mese (lo riscrive la routine mensile a ogni cambio di segno del Sole)
