@@ -51,30 +51,36 @@ const piede = (testo, size = 36) => h("div", { justifyContent: "center", width: 
   h("div", { padding: "22px 44px", borderRadius: 60, background: "rgba(245,240,232,0.16)", color: CREMA, fontFamily: SANS, fontWeight: 600, fontSize: size }, testo));
 
 // ---------- carosello del venerdì (1080x1350, 4:5) ----------
-function copertina(eventi, g, H) {
-  const t = tema(3);
+// finale: l'ultima slide del carosello, che riassume tutto con un altro colore e invita a segnalare un evento
+function copertina(eventi, g, H, finale = false) {
+  const t = finale ? tema(1) : tema(3);
   const storia = H > 1500;
-  const elenco = eventi.slice(0, storia ? 7 : 5);
-  return h("div", { width: 1080, height: H, flexDirection: "column", alignItems: "center", background: sfondo(t), padding: storia ? "240px 70px 150px" : "70px 70px 60px" },
-    marchio(t),
-    h("div", { flexDirection: "column", alignItems: "center", marginTop: storia ? 90 : 50 },
-      h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 34, letterSpacing: 8, color: t.accento }, "EVENTI DEL VINO IN TOSCANA"),
-      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 120, color: CREMA, marginTop: 10, lineHeight: 1, whiteSpace: "nowrap" }, "Questo weekend"),
-      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 62, color: t.accento, marginTop: 18 }, etichettaWeekend(weekendDi(g)))),
-    h("div", { flexDirection: "column", width: "100%", marginTop: storia ? 80 : 44, gap: storia ? 30 : 18 },
+  const elenco = eventi.slice(0, storia ? 7 : finale ? 3 : 4);
+  return h("div", { width: 1080, height: H, flexDirection: "column", alignItems: "center", background: sfondo(t), padding: storia ? "240px 70px 150px" : "54px 60px 50px" },
+    marchio(t, storia ? 62 : 46),
+    h("div", { flexDirection: "column", alignItems: "center", marginTop: storia ? 90 : 26 },
+      h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 34, letterSpacing: 8, color: t.accento }, finale ? "RICAPITOLANDO" : "EVENTI DEL VINO IN TOSCANA"),
+      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: storia ? (finale ? 104 : 120) : (finale ? 92 : 104), color: CREMA, marginTop: 8, lineHeight: 1, whiteSpace: "nowrap" }, finale ? "Il weekend in breve" : "Questo weekend"),
+      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: storia ? 62 : 52, color: t.accento, marginTop: storia ? 18 : 8 }, etichettaWeekend(weekendDi(g)))),
+    h("div", { flexDirection: "column", width: "100%", marginTop: storia ? 80 : 30, gap: storia ? 30 : 14 },
       elenco.map((e) => {
         const d = dataSlide(e);
-        const lato = storia ? 150 : 120;
+        const lato = storia ? 150 : 104;
         return h("div", { alignItems: "center", gap: 30, padding: storia ? "20px 30px 20px 20px" : "16px 26px 16px 16px", borderRadius: 30, background: "rgba(245,240,232,0.10)" },
           e._foto ? img(e._foto, { width: lato, height: lato, borderRadius: 22, objectFit: "cover", flexShrink: 0 }) : null,
           h("div", { flexDirection: "column", flexGrow: 1, flexShrink: 1 },
             h("div", { fontFamily: SANS, fontWeight: 800, fontSize: storia ? 26 : 24, letterSpacing: 3, color: t.accento }, `${d.sopra} ${d.numero} ${d.sotto}`.toUpperCase() + (d.ora ? `  ·  ${d.ora.toUpperCase()}` : "")),
-            h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: storia ? 40 : 36, color: CREMA, lineHeight: 1.12, marginTop: 6 }, taglia(e.titolo, storia ? 95 : 70)),
+            h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: storia ? 40 : 34, color: CREMA, lineHeight: 1.12, marginTop: 4 }, taglia(e.titolo, 95)),
             e.comune ? h("div", { fontFamily: SANS, fontSize: storia ? 28 : 26, color: "rgba(245,240,232,0.8)", marginTop: 6 }, conProvincia(e.comune)) : null));
       }),
       eventi.length > elenco.length ? h("div", { justifyContent: "center", fontFamily: SANS, fontWeight: 600, fontSize: 30, color: t.accento }, `e altri ${eventi.length - elenco.length}`) : null),
     h("div", { flexGrow: 1 }),
-    storia ? piede("Link in bio  ·  Eventi del weekend", 38) : piede("Scorri per i dettagli  »"));
+    finale ? h("div", { flexDirection: "column", alignItems: "center", width: "100%", gap: 18 },
+      h("div", { flexDirection: "column", alignItems: "center", width: "100%", padding: "26px 30px", borderRadius: 30, background: CREMA },
+        h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 50, color: VIOLA, textAlign: "center" }, "Hai un evento da consigliarci?"),
+        h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 30, color: VINO, marginTop: 6, textAlign: "center" }, "Scrivicelo: lo aggiungiamo al calendario")),
+      piede("Link in bio  ·  Eventi del weekend", 32))
+    : storia ? piede("Link in bio  ·  Eventi del weekend", 38) : piede("Scorri per i dettagli  »"));
 }
 
 function slideEvento(e, i, tot, ig, foto = null) {
@@ -146,6 +152,6 @@ async function jpeg(albero, W, H) {
   return sharp(Buffer.from(svg)).jpeg({ quality: 88, chromaSubsampling: "4:4:4" }).toBuffer();
 }
 
-export const immagineCopertina = (eventi, g, { storia = false } = {}) => jpeg(copertina(eventi, g, storia ? 1920 : 1350), 1080, storia ? 1920 : 1350);
+export const immagineCopertina = (eventi, g, { storia = false, finale = false } = {}) => jpeg(copertina(eventi, g, storia ? 1920 : 1350, finale), 1080, storia ? 1920 : 1350);
 export const immagineEvento = (e, i, tot, ig, foto) => jpeg(slideEvento(e, i, tot, ig, foto), 1080, 1350);
 export const immagineCantina = (c, foto, { storia = true } = {}) => jpeg(cantina(c, foto, storia ? 1920 : 1350), 1080, storia ? 1920 : 1350);

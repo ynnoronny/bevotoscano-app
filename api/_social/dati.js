@@ -21,7 +21,8 @@ export async function cantinaDi(g) {
 export async function weekend(g) {
   const [eventi, attori] = await Promise.all([leggiEventi(), leggiAttori().catch(() => [])]);
   const cantine = cantineDaRaccontare(attori);
-  return eventiDelWeekend(eventi, g).map((e) => ({ ...e, _ig: igEvento(e, cantine) }));
+  // al massimo 8: con copertina e riepilogo finale il carosello resta nei 10 di Instagram
+  return eventiDelWeekend(eventi, g, 8).map((e) => ({ ...e, _ig: igEvento(e, cantine) }));
 }
 
 // La foto della cantina: la sua, o quella che troviamo sul suo sito, o un paesaggio nostro

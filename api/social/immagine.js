@@ -1,6 +1,7 @@
 // Le immagini da pubblicare, in JPEG, sempre ricalcolate dai dati del sito:
 //   /api/social/immagine?tipo=copertina&data=2026-12-18        copertina del carosello del weekend (4:5)
 //   /api/social/immagine?tipo=evento&n=1&data=2026-12-18       slide n del carosello (un evento)
+//   /api/social/immagine?tipo=riepilogo&data=2026-12-18        ultima slide: il riepilogo e "hai un evento da consigliarci?"
 //   /api/social/immagine?tipo=storia-weekend&data=2026-12-18   la copertina come storia (9:16)
 //   /api/social/immagine?tipo=cantina&data=2026-12-18          storia "La cantina del giorno" (9:16)
 //   /api/social/immagine?tipo=cantina&formato=post&data=…      la stessa in 4:5, per Facebook
@@ -14,7 +15,7 @@ export default async function handler(req, res) {
   const g = valido(req.query.data) ? String(req.query.data) : giornoRoma();
   try {
     let buf;
-    if (tipo === "copertina" || tipo === "storia-weekend") {
+    if (tipo === "copertina" || tipo === "storia-weekend" || tipo === "riepilogo") {
       const ev = await weekend(g);
       if (!ev.length) return res.status(404).send("Nessun evento nel weekend");
       // una miniatura per evento, tutte insieme
@@ -22,7 +23,7 @@ export default async function handler(req, res) {
         for (const u of fotoEvento(e, origineDi(req), i, g)) { const f = await fotoComeDati(u, 220, 220); if (f) return f; }
         return null;
       }));
-      buf = await immagineCopertina(ev.map((e, i) => ({ ...e, _foto: miniature[i] || null })), g, { storia: tipo === "storia-weekend" });
+      buf = await immagineCopertina(ev.map((e, i) => ({ ...e, _foto: miniature[i] || null })), g, { storia: tipo === "storia-weekend", finale: tipo === "riepilogo" });
     } else if (tipo === "evento") {
       const ev = await weekend(g);
       const n = Number(req.query.n) || 1;
@@ -39,7 +40,7 @@ export default async function handler(req, res) {
       for (const u of fotoCantina(c, origineDi(req))) if ((foto = await fotoComeDati(u, 1080, storia ? 980 : 640))) break;
       buf = await immagineCantina(c, foto, { storia });
     } else {
-      return res.status(400).send("tipo: copertina, evento, storia-weekend, cantina");
+      return res.status(400).send("tipo: copertina, evento, riepilogo, storia-weekend, cantina");
     }
     res.setHeader("Content-Type", "image/jpeg");
     // la stessa data dà sempre la stessa immagine: Vercel la tiene in memoria qualche ora
