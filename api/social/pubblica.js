@@ -19,7 +19,7 @@
 // Controllo del token (dice solo il nome della pagina e del profilo Instagram collegati):
 //   bevotoscano.com/api/social/pubblica?verifica=1
 import { giornoRoma, valido, eVenerdi, didascaliaWeekend, didascaliaCantina } from "../../src/social/piano.js";
-import { weekend, cantinaDi, origineDi } from "../_social/dati.js";
+import { weekend, cantinaDi, origineDi, oroscopoDaPubblicare, didascaliaOroscopo } from "../_social/dati.js";
 import { specchioDelGiorno } from "./riallinea.js";
 
 const VERSIONE = process.env.META_API_VERSION || "v25.0";
@@ -132,24 +132,40 @@ async function piano(g, origine, { solo = null, weekendOggi = false } = {}) {
       testoFacebook: didascaliaCantina(c, { perFacebook: true }),
     });
   }
+  // il detto del giorno esce da solo, nel pomeriggio (secondo cron con ?solo=detto), dopo la storia della cantina
+  if (acceso("SOCIAL_DETTO") && solo && solo.includes("detto")) lavori.push({ tipo: "detto", storia: img({ tipo: "detto" }) });
   if (acceso("SOCIAL_WEEKEND") && vuoi("weekend") && (eVenerdi(g) || weekendOggi)) {
     const ev = await weekend(g);
     if (ev.length) lavori.push({
       tipo: "weekend",
-      slide: [{ url: img({ tipo: "copertina" }) }, ...ev.map((e, i) => ({ url: img({ tipo: "evento", n: String(i + 1) }), evento: e.titolo, tag: e._ig || null }))],
+      slide: [{ url: img({ tipo: "copertina" }) }, ...ev.map((e, i) => ({ url: img({ tipo: "evento", n: String(i + 1) }), evento: e.titolo, tag: e._ig || null })), { url: img({ tipo: "riepilogo" }) }, { url: img({ tipo: "segnala" }) }],
       storia: img({ tipo: "storia-weekend" }),
       didascalia: didascaliaWeekend(ev, g),
       testoFacebook: didascaliaWeekend(ev, g, { perFacebook: true }),
     });
   }
+  if (acceso("SOCIAL_OROSCOPO") && vuoi("oroscopo")) {
+    const m = oroscopoDaPubblicare(g);
+    if (m) lavori.push({
+      tipo: "oroscopo", edizione: m.edizione,
+      slide: Array.from({ length: 14 }, (_, n) => ({ url: img({ tipo: "oroscopo", n: String(n) }) })),
+      didascalia: didascaliaOroscopo(m), testoFacebook: didascaliaOroscopo(m, { perFacebook: true }),
+    });
+  }
   return lavori;
+}
+
+// già uscito? Cerca l'edizione nelle didascalie degli ultimi post Instagram (così non serve tenere uno stato)
+async function giaUscito(ig, testo) {
+  const r = await graph(`${ig}/media`, { fields: "caption", limit: "20" }, "GET");
+  return (r.data || []).some((p) => (p.caption || "").includes(testo));
 }
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const g = valido(req.query.giorno) ? String(req.query.giorno) : giornoRoma();
   const autorizzato = !!process.env.CRON_SECRET && (req.headers.authorization === `Bearer ${process.env.CRON_SECRET}` || req.query.chiave === process.env.CRON_SECRET);
-  // a mano: ?solo=cantina,weekend,specchio per fare solo alcune cose; ?weekend=1 per il carosello anche se non è venerdì
+  // a mano: ?solo=cantina,weekend,specchio,detto,oroscopo per fare solo alcune cose; ?weekend=1 per il carosello anche se non è venerdì
   const solo = req.query.solo ? String(req.query.solo).split(",") : null;
   const weekendOggi = req.query.weekend === "1";
   const prova = req.query.prova === "1" || !autorizzato || process.env.SOCIAL_ATTIVO !== "1" || !process.env.META_PAGE_TOKEN;
@@ -162,6 +178,23 @@ export default async function handler(req, res) {
       const [p, i] = await Promise.all([graph(pagina, { fields: "name" }, "GET"), graph(ig, { fields: "username,profile_picture_url" }, "GET")]);
       return res.status(200).json({ token: true, pagina: p.name, instagram: `@${i.username}`, fotoProfilo: i.profile_picture_url, attivo: process.env.SOCIAL_ATTIVO === "1", orario: !!process.env.CRON_SECRET });
     } catch (e) { return res.status(200).json({ token: false, errore: e.message }); }
+  }
+
+  // ?prova20=1 (solo con la chiave): crea un carosello di 20 immagini (le nostre foto) SENZA pubblicarlo,
+  // per sapere se Instagram ne accetta più di 10 via API. Con &pubblica=1 lo pubblica davvero.
+  if (req.query.prova20 === "1") {
+    if (!autorizzato) return res.status(403).json({ errore: "serve la chiave" });
+    const n = Math.min(20, Number(req.query.quante) || 20);
+    try {
+      const { ig } = await account();
+      const figli = [];
+      for (let i = 1; i <= n; i++) figli.push((await graph(`${ig}/media`, { image_url: `${origineDi(req)}/img/social/${i + 7}.jpg`, is_carousel_item: "true" })).id);
+      for (const f of figli) await aspettaPronto(f);
+      const { id } = await graph(`${ig}/media`, { media_type: "CAROUSEL", children: figli.join(","), caption: "Prova (da cancellare)" });
+      await aspettaPronto(id);
+      const pubblicato = req.query.pubblica === "1" ? (await graph(`${ig}/media_publish`, { creation_id: id })).id : null;
+      return res.status(200).json({ immagini: n, contenitore: id, accettato: true, pubblicato });
+    } catch (e) { return res.status(200).json({ immagini: n, accettato: false, errore: e.message, meta: e.meta || null }); }
   }
 
   let lavori;
@@ -182,6 +215,23 @@ export default async function handler(req, res) {
     try {
       if (l.tipo === "specchio") {
         Object.assign(esito, await specchioDelGiorno(pagina, ig));
+      } else if (l.tipo === "oroscopo") {
+        if (await giaUscito(ig, `L'oroscopo del vino · ${l.edizione}`)) esito.gia = true;
+        else {
+          // un segno per slide: 14 immagini. Se Instagram ne accetta solo 10, due caroselli
+          // (copertina + Ariete…Vergine, poi copertina + Bilancia…Pesci + chiusura)
+          try { esito.carosello = await caroselloIg(ig, l.slide, l.didascalia); }
+          catch (e) {
+            esito.notaCarosello = e.message;
+            esito.carosello = [
+              await caroselloIg(ig, [l.slide[0], ...l.slide.slice(1, 7)], `${l.didascalia.split("\n\n")[0]}\n\nPrima parte: dall'Ariete alla Vergine.`),
+              await caroselloIg(ig, [l.slide[0], ...l.slide.slice(7)], l.didascalia.replace("\n\n", "\n\nSeconda parte: dalla Bilancia ai Pesci.\n\n")),
+            ];
+          }
+          if (acceso("SOCIAL_FB")) esito.facebook = await postFb(pagina, l.slide.map((x) => x.url), l.testoFacebook);
+        }
+      } else if (l.tipo === "detto") {
+        esito.storia = await storiaIg(ig, l.storia, null);
       } else if (l.tipo === "cantina") {
         Object.assign(esito, { storia: await storiaIg(ig, l.storia, l.cantina.instagram) });
         if (acceso("SOCIAL_FB")) esito.facebook = await postFb(pagina, [l.post], l.testoFacebook);

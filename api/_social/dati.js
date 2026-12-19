@@ -21,7 +21,8 @@ export async function cantinaDi(g) {
 export async function weekend(g) {
   const [eventi, attori] = await Promise.all([leggiEventi(), leggiAttori().catch(() => [])]);
   const cantine = cantineDaRaccontare(attori);
-  return eventiDelWeekend(eventi, g).map((e) => ({ ...e, _ig: igEvento(e, cantine) }));
+  // al massimo 7: con copertina, riepilogo e "segnala" il carosello resta nei 10 di Instagram
+  return eventiDelWeekend(eventi, g, 7).map((e) => ({ ...e, _ig: igEvento(e, cantine) }));
 }
 
 // La foto della cantina: la sua, o quella che troviamo sul suo sito, o un paesaggio nostro
@@ -34,12 +35,37 @@ export const origineDi = (req) => `https://${req.headers["x-forwarded-host"] || 
 
 // La foto di un evento: la sua, o l'anteprima della pagina dell'evento o dell'organizzatore, o un paesaggio nostro
 // Le foto nostre per gli eventi senza foto: 7 diverse, così nella stessa settimana non si ripetono
-const FOTO_NOSTRE = 7;
-export function fotoEvento(e, origine, i = 0, g = "") {
+export const FOTO_NOSTRE = 34; // public/img/social/1..34.jpg: paesaggi, borghi, vigne, bottiglie (niente persone)
+const FOTO_NOI = 6; // public/img/social/noi/1..6.jpg: Ronny e Marianna, solo per le slide "da segnalarci"
+export const fotoNostra = (origine, g = "", i = 0) => {
   const settimana = Math.floor(Date.parse(g || "2026-01-01") / (7 * 864e5)) || 0;
-  const nostra = `${origine}/img/social/${((i + settimana) % FOTO_NOSTRE) + 1}.jpg`;
+  return `${origine}/img/social/${((i + settimana) % FOTO_NOSTRE) + 1}.jpg`;
+};
+export const fotoNoi = (origine, n = 0) => `${origine}/img/social/noi/${(Math.abs(n) % FOTO_NOI) + 1}.jpg`;
+export function fotoEvento(e, origine, i = 0, g = "") {
+  const nostra = fotoNostra(origine, g, i);
   const sito = (u) => { try { return new URL(u).origin; } catch { return null; } };
   const q = (s) => `${origine}/api/foto-cantina?${new URLSearchParams({ sito: s, nome: e.org_nome || "", comune: e.comune || "" })}`;
   return [e.immagine, ...[e.link, e.fonte_url].map(sito).filter(Boolean).map(q), nostra]
     .filter((u, i, l) => u && l.indexOf(u) === i);
+}
+
+// L'oroscopo del mese (lo riscrive la routine mensile a ogni cambio di segno del Sole)
+import { readFileSync as leggiFile } from "node:fs";
+export const oroscopoDelMese = () => JSON.parse(leggiFile(new URL("../../src/games/oroscopoMese.json", import.meta.url), "utf8"));
+// il carosello dell'oroscopo esce il giorno in cui cambia il segno, o nei 4 giorni dopo se la routine lo aggiorna in ritardo
+export function oroscopoDaPubblicare(g) {
+  const m = oroscopoDelMese();
+  const giorni = (Date.parse(g) - Date.parse(m.dal)) / 864e5;
+  return giorni >= 0 && giorni <= 4 ? m : null;
+}
+export function didascaliaOroscopo(m, { perFacebook = false } = {}) {
+  const d = (iso) => { const [, mm, gg] = iso.split("-").map(Number); return `${gg} ${["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"][mm - 1]}`; };
+  return [
+    `L'oroscopo del vino · ${m.edizione}, dal ${d(m.dal)} al ${d(m.al)}.`,
+    m.cielo,
+    "Scorri e trova il tuo segno, col suo vitigno e un bicchiere per il mese.",
+    perFacebook ? "Sul sito c'è anche con chi berlo e con chi no: https://bevotoscano.com/gioca/oroscopo" : "Sul sito c'è anche con chi berlo e con chi no: link in bio.",
+    perFacebook ? "" : "#oroscopodelvino #vinotoscano #bevotoscano",
+  ].filter(Boolean).join("\n\n");
 }

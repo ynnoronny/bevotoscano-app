@@ -12,7 +12,7 @@ import { chiaveNome } from "../fasce.js";
 import { provinciaDi } from "../province.js";
 import { zonaDi } from "../zone.js";
 import { centroComune } from "../comuni.js";
-import { cantinaPercorso } from "../seo.js";
+import { cantinaPercorso, eventoPercorso } from "../seo.js";
 
 export const SITO_BREVE = "bevotoscano.com";
 const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
@@ -135,7 +135,7 @@ export function igEvento(e, cantine = []) {
 const HASHTAG = "#vinotoscano #toscana #eventidelvino #winetuscany #bevotoscano";
 export function didascaliaWeekend(eventi, g, { perFacebook = false } = {}) {
   const w = weekendDi(g);
-  const righe = eventi.map((e) => `• ${quandoBreve(e, g)} · ${e.titolo}${e.comune ? `, ${conProvincia(e.comune)}` : ""}${e._ig ? ` @${e._ig}` : ""}`);
+  const righe = eventi.map((e) => `• ${quandoBreve(e, g)} · ${e.titolo}${e.comune ? `, ${conProvincia(e.comune)}` : ""}${perFacebook ? `\n  https://${SITO_BREVE}/${eventoPercorso(e)}` : e._ig ? ` @${e._ig}` : ""}`);
   const dove = perFacebook
     ? `Orari, prezzi e come arrivarci, anche senza auto 👉 https://${SITO_BREVE}/eventi/weekend`
     : "Orari, prezzi e come arrivarci, anche senza auto: link in bio 👉 Eventi del weekend";
@@ -156,4 +156,22 @@ export function doveCantina(c) {
   const prov = provinciaDi(c.comune) || c.provincia;
   const luogo = c.comune ? `${c.comune}${prov && prov !== c.comune ? ` (${prov})` : ""}` : "";
   return [c.zona, luogo].filter(Boolean).join(" · ");
+}
+
+// Gli eventi del weekend divisi per giorno, per il riepilogo: [{ giorno: "sabato 19 dicembre", eventi: [...] }]
+// Un evento di più giorni sta nel primo giorno del weekend in cui c'è (o in quello di oggi, se è già iniziato).
+export function perGiorno(eventi, g) {
+  const { venerdi } = weekendDi(g);
+  const primo = g > venerdi ? g : venerdi;
+  const gruppi = new Map();
+  for (const e of eventi) {
+    const da = giornoRoma(e.inizio);
+    const k = da < primo ? primo : da;
+    if (!gruppi.has(k)) gruppi.set(k, []);
+    gruppi.get(k).push(e);
+  }
+  return [...gruppi.keys()].sort().map((k) => {
+    const d = daGiorno(k);
+    return { giorno: `${GIORNI[d.getUTCDay()]} ${d.getUTCDate()} ${MESI[d.getUTCMonth()]}`, eventi: gruppi.get(k) };
+  });
 }

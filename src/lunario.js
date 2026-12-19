@@ -58,21 +58,24 @@ const DEL_MESE = [
   ["Settembre, l'uva è fatta e il fico pende.", "Di settembre e d'agosto, bevi il vino vecchio e lascia stare il mosto."],
   ["Ottobre piovoso, campo prosperoso.", "D'ottobre il vino è nelle doghe."],
   ["Per San Martino ogni mosto diventa vino.", "A San Martino si spilla il vino."],
-  ["Dicembre imbacuccato, grano assicurato.", "Natale con i tuoi, Pasqua con chi vuoi."],
+  ["Dicembre imbacuccato, grano assicurato.", "Natale al balcone, Pasqua al tizzone.", "Dicembre gelato non va disprezzato."],
 ];
 
 // Quelli buoni tutto l'anno, per non ripetere sempre gli stessi nei mesi con pochi proverbi.
 const SEMPRE = [
   "Nella botte piccola c'è il vino buono.",
   "Pane d'un giorno e vino d'un anno.",
-  "Al contadino non far sapere quanto è buono il formaggio con le pere.",
+  "Al contadino non far sapere quanto è buono il cacio con le pere.",
   "Buon vino fa buon sangue.",
-  "Il vino è il latte dei vecchi.",
-  "Rosso di sera, bel tempo si spera.",
-  "Cielo a pecorelle, acqua a catinelle.",
-  "Acqua e chiacchiere non fan farina.",
-  "Chi va piano va sano e va lontano.",
-];
+  "Il vino è la poppa de' vecchi.",
+  "Ogni botte dà il vino che ha.",
+  "Al buon vino non serve frasca.",
+  "Chi non beve in compagnia o è un ladro o è una spia.",
+  "A tavola non s'invecchia.",
+  "Vino dentro, senno fuori.",
+  "Chi mangia solo crepa solo.",
+  "Il vino si fa in vigna.",
+]
 
 const GIORNI = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
 const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];

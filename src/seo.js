@@ -93,8 +93,16 @@ const slug = (s) =>
   String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70).replace(/-$/, "");
 
-// /eventi/12-vendemmia-a-terricciola: il numero è quello che conta, il resto aiuta Google.
-export const eventoPercorso = (e) => `eventi/${e.id}${slug(e.titolo) ? `-${slug(e.titolo)}` : ""}`;
+// /eventi/vendemmia-a-terricciola: il titolo, senza numeri. I vecchi indirizzi /eventi/12-vendemmia…
+// continuano a funzionare (vedi trovaEvento) e portano a quello nuovo.
+export const eventoPercorso = (e) => `eventi/${slug(e.titolo) || e.id}`;
+// L'evento di un indirizzo: prima per titolo, poi per il numero dei vecchi indirizzi.
+export function trovaEvento(elenco, pezzo) {
+  const p = String(pezzo || "").toLowerCase();
+  if (!p || !elenco) return null;
+  const id = idDaPercorso(p);
+  return elenco.find((e) => slug(e.titolo) === p) || (id && elenco.find((e) => String(e.id) === id)) || null;
+}
 export const idDaPercorso = (pezzo) => {
   const m = /^(\d+)/.exec(String(pezzo || ""));
   return m ? m[1] : null;
