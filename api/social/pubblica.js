@@ -136,7 +136,7 @@ async function piano(g, origine, { solo = null, weekendOggi = false } = {}) {
     const ev = await weekend(g);
     if (ev.length) lavori.push({
       tipo: "weekend",
-      slide: [{ url: img({ tipo: "copertina" }) }, ...ev.map((e, i) => ({ url: img({ tipo: "evento", n: String(i + 1) }), evento: e.titolo, tag: e._ig || null })), { url: img({ tipo: "riepilogo" }) }],
+      slide: [{ url: img({ tipo: "copertina" }) }, ...ev.map((e, i) => ({ url: img({ tipo: "evento", n: String(i + 1) }), evento: e.titolo, tag: e._ig || null })), { url: img({ tipo: "riepilogo" }) }, { url: img({ tipo: "segnala" }) }],
       storia: img({ tipo: "storia-weekend" }),
       didascalia: didascaliaWeekend(ev, g),
       testoFacebook: didascaliaWeekend(ev, g, { perFacebook: true }),

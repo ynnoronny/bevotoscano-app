@@ -137,11 +137,23 @@ function riepilogo(eventi, g) {
           h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: tanti ? 29 : 35, color: CREMA, flexShrink: 1, lineHeight: 1.15, ...(tanti ? { whiteSpace: "nowrap", overflow: "hidden" } : {}) }, taglia(breve(e.titolo), tanti ? (e.comune ? 46 : 56) : 90)),
           e.comune ? h("div", { fontFamily: SANS, fontSize: tanti ? 24 : 26, color: "rgba(245,240,232,0.75)", flexShrink: 0, whiteSpace: "nowrap" }, e.comune) : null))))),
     h("div", { flexGrow: 1 }),
-    h("div", { flexDirection: "column", alignItems: "center", width: "100%", gap: 18 },
-      h("div", { flexDirection: "column", alignItems: "center", width: "100%", padding: tanti ? "18px 30px" : "28px 30px", borderRadius: 30, background: CREMA },
-        h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: tanti ? 44 : 52, color: VIOLA, textAlign: "center" }, "Hai un evento da segnalarci?"),
-        h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 30, color: VINO, marginTop: 6, textAlign: "center" }, "Scrivicelo: lo aggiungiamo al calendario")),
-      piede("Link in bio  ·  Eventi del weekend", 32)));
+    piede("Link in bio  ·  Eventi del weekend", 32));
+}
+
+// La slide di chiusura: una foto a tutto schermo e l'invito a segnalare un evento
+function segnala(foto) {
+  const t = tema(0);
+  return h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", background: sfondo(t), position: "relative" },
+    foto ? img(foto, { position: "absolute", left: 0, top: 0, width: 1080, height: 1350, objectFit: "cover" }) : null,
+    h("div", { position: "absolute", left: 0, top: 0, width: 1080, height: 1350, background: "linear-gradient(180deg, rgba(20,8,20,0.55) 0%, rgba(20,8,20,0.15) 35%, rgba(46,24,48,0.75) 65%, rgba(46,24,48,0.95) 100%)" }),
+    h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", padding: "64px 80px 64px", position: "relative" },
+      marchio(t, 56, true),
+      h("div", { flexGrow: 1 }),
+      h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 32, letterSpacing: 8, color: t.accento }, "IL CALENDARIO LO FACCIAMO INSIEME"),
+      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 108, color: CREMA, textAlign: "center", lineHeight: 1.02, marginTop: 18, justifyContent: "center" }, "Hai un evento da segnalarci?"),
+      h("div", { fontFamily: SANS, fontSize: 38, color: "rgba(245,240,232,0.92)", textAlign: "center", lineHeight: 1.35, marginTop: 26, justifyContent: "center" }, "Una degustazione, una cantina aperta, una cena in vigna: scrivicelo e lo aggiungiamo."),
+      h("div", { height: 56 }),
+      piede("Link in bio  ·  Segnala un evento", 36)));
 }
 
 // ---------- la cantina del giorno (storia 1080x1920, o post 1080x1350 per Facebook) ----------
@@ -184,5 +196,6 @@ async function jpeg(albero, W, H) {
 }
 
 export const immagineCopertina = (eventi, g, { storia = false, finale = false } = {}) => jpeg(copertina(eventi, g, storia ? 1920 : 1350, finale), 1080, storia ? 1920 : 1350);
+export const immagineSegnala = (foto) => jpeg(segnala(foto), 1080, 1350);
 export const immagineEvento = (e, i, tot, ig, foto) => jpeg(slideEvento(e, i, tot, ig, foto), 1080, 1350);
 export const immagineCantina = (c, foto, { storia = true } = {}) => jpeg(cantina(c, foto, storia ? 1920 : 1350), 1080, storia ? 1920 : 1350);

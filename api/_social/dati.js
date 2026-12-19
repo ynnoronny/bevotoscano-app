@@ -21,8 +21,8 @@ export async function cantinaDi(g) {
 export async function weekend(g) {
   const [eventi, attori] = await Promise.all([leggiEventi(), leggiAttori().catch(() => [])]);
   const cantine = cantineDaRaccontare(attori);
-  // al massimo 8: con copertina e riepilogo finale il carosello resta nei 10 di Instagram
-  return eventiDelWeekend(eventi, g, 8).map((e) => ({ ...e, _ig: igEvento(e, cantine) }));
+  // al massimo 7: con copertina, riepilogo e "segnala" il carosello resta nei 10 di Instagram
+  return eventiDelWeekend(eventi, g, 7).map((e) => ({ ...e, _ig: igEvento(e, cantine) }));
 }
 
 // La foto della cantina: la sua, o quella che troviamo sul suo sito, o un paesaggio nostro
@@ -36,9 +36,12 @@ export const origineDi = (req) => `https://${req.headers["x-forwarded-host"] || 
 // La foto di un evento: la sua, o l'anteprima della pagina dell'evento o dell'organizzatore, o un paesaggio nostro
 // Le foto nostre per gli eventi senza foto: 7 diverse, così nella stessa settimana non si ripetono
 const FOTO_NOSTRE = 7;
-export function fotoEvento(e, origine, i = 0, g = "") {
+export const fotoNostra = (origine, g = "", i = 0) => {
   const settimana = Math.floor(Date.parse(g || "2026-01-01") / (7 * 864e5)) || 0;
-  const nostra = `${origine}/img/social/${((i + settimana) % FOTO_NOSTRE) + 1}.jpg`;
+  return `${origine}/img/social/${((i + settimana) % FOTO_NOSTRE) + 1}.jpg`;
+};
+export function fotoEvento(e, origine, i = 0, g = "") {
+  const nostra = fotoNostra(origine, g, i);
   const sito = (u) => { try { return new URL(u).origin; } catch { return null; } };
   const q = (s) => `${origine}/api/foto-cantina?${new URLSearchParams({ sito: s, nome: e.org_nome || "", comune: e.comune || "" })}`;
   return [e.immagine, ...[e.link, e.fonte_url].map(sito).filter(Boolean).map(q), nostra]
