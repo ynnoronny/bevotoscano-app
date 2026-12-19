@@ -15,6 +15,8 @@
 //
 // Prova senza pubblicare (aperta a tutti, mostra solo dati pubblici):
 //   bevotoscano.com/api/social/pubblica?prova=1&giorno=2026-12-18
+// Controllo del token (dice solo il nome della pagina e del profilo Instagram collegati):
+//   bevotoscano.com/api/social/pubblica?verifica=1
 import { giornoRoma, valido, eVenerdi, didascaliaWeekend, didascaliaCantina } from "../../src/social/piano.js";
 import { weekend, cantinaDi, origineDi } from "../_social/dati.js";
 
@@ -144,6 +146,16 @@ export default async function handler(req, res) {
   const g = valido(req.query.giorno) ? String(req.query.giorno) : giornoRoma();
   const autorizzato = !!process.env.CRON_SECRET && req.headers.authorization === `Bearer ${process.env.CRON_SECRET}`;
   const prova = req.query.prova === "1" || !autorizzato || process.env.SOCIAL_ATTIVO !== "1" || !process.env.META_PAGE_TOKEN;
+
+  // ?verifica=1: controlla solo che il token funzioni (nome della pagina e del profilo Instagram), senza pubblicare
+  if (req.query.verifica === "1") {
+    if (!process.env.META_PAGE_TOKEN) return res.status(200).json({ token: false, errore: "META_PAGE_TOKEN non c'è" });
+    try {
+      const { pagina, ig } = await account();
+      const [p, i] = await Promise.all([graph(pagina, { fields: "name" }, "GET"), graph(ig, { fields: "username" }, "GET")]);
+      return res.status(200).json({ token: true, pagina: p.name, instagram: `@${i.username}`, attivo: process.env.SOCIAL_ATTIVO === "1", orario: !!process.env.CRON_SECRET });
+    } catch (e) { return res.status(200).json({ token: false, errore: e.message }); }
+  }
 
   let lavori;
   try { lavori = await piano(g, origineDi(req)); }
