@@ -38,6 +38,10 @@
   },
   "rewrites": [
     {
+      "source": "/cantina-del-giorno",
+      "destination": "/api/cantina-del-giorno"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },

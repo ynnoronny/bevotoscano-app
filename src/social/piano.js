@@ -138,7 +138,7 @@ export function didascaliaWeekend(eventi, g, { perFacebook = false } = {}) {
   const righe = eventi.map((e) => `• ${quandoBreve(e, g)} · ${e.titolo}${e.comune ? `, ${conProvincia(e.comune)}` : ""}${e._ig ? ` @${e._ig}` : ""}`);
   const dove = perFacebook
     ? `Orari, prezzi e come arrivarci, anche senza auto 👉 https://${SITO_BREVE}/eventi/weekend`
-    : `Orari, prezzi e come arrivarci, anche senza auto: link in bio 👉 ${SITO_BREVE}/eventi/weekend`;
+    : "Orari, prezzi e come arrivarci, anche senza auto: link in bio 👉 Eventi del weekend";
   return [`Questo weekend in Toscana, ${etichettaWeekend(w)} 🍷`, righe.join("\n"), dove, perFacebook ? "" : HASHTAG].filter(Boolean).join("\n\n");
 }
 export function didascaliaCantina(c, { perFacebook = false } = {}) {
@@ -146,7 +146,7 @@ export function didascaliaCantina(c, { perFacebook = false } = {}) {
   return [
     `La cantina del giorno: ${c.nome}${c.comune ? `, ${conProvincia(c.comune)}` : ""} 🍇${c.instagram ? ` @${c.instagram}` : ""}`,
     c.descrizione || "",
-    perFacebook ? `Scopri la cantina e i suoi eventi 👉 https://${url}` : `La scheda è su ${url}`,
+    perFacebook ? `Scopri la cantina e i suoi eventi 👉 https://${url}` : "La scheda completa: link in bio 👉 La cantina del giorno",
     perFacebook ? "" : HASHTAG,
   ].filter(Boolean).join("\n\n");
 }

@@ -18,8 +18,8 @@ export default async function handler(req, res) {
       const ev = await weekend(g);
       if (!ev.length) return res.status(404).send("Nessun evento nel weekend");
       // una miniatura per evento, tutte insieme
-      const miniature = await Promise.all(ev.slice(0, 7).map(async (e) => {
-        for (const u of fotoEvento(e, origineDi(req))) { const f = await fotoComeDati(u, 220, 220); if (f) return f; }
+      const miniature = await Promise.all(ev.slice(0, 7).map(async (e, i) => {
+        for (const u of fotoEvento(e, origineDi(req), i, g)) { const f = await fotoComeDati(u, 220, 220); if (f) return f; }
         return null;
       }));
       buf = await immagineCopertina(ev.map((e, i) => ({ ...e, _foto: miniature[i] || null })), g, { storia: tipo === "storia-weekend" });

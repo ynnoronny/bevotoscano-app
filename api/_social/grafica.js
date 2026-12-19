@@ -74,7 +74,7 @@ function copertina(eventi, g, H) {
       }),
       eventi.length > elenco.length ? h("div", { justifyContent: "center", fontFamily: SANS, fontWeight: 600, fontSize: 30, color: t.accento }, `e altri ${eventi.length - elenco.length}`) : null),
     h("div", { flexGrow: 1 }),
-    storia ? piede(`${SITO_BREVE}/eventi/weekend`, 40) : piede("Scorri per i dettagli  »"));
+    storia ? piede("Link in bio  ·  Eventi del weekend", 38) : piede("Scorri per i dettagli  »"));
 }
 
 function slideEvento(e, i, tot, ig) {
@@ -120,7 +120,7 @@ function cantina(c, foto, H) {
     h("div", { flexGrow: 1 }),
     h("div", { flexDirection: "column", alignItems: "center", padding: storia ? "0 0 150px" : "0 0 56px", gap: 18 },
       c.instagram ? h("div", { fontFamily: SANS, fontWeight: 800, fontSize: storia ? 46 : 38, color: CREMA }, `@${c.instagram}`) : null,
-      piede(`${SITO_BREVE}/${cantinaPercorso(c)}`, storia ? 36 : 32)));
+      piede(storia ? "Link in bio  ·  La cantina del giorno" : `${SITO_BREVE}/${cantinaPercorso(c)}`, storia ? 36 : 32)));
 }
 
 // ---------- foto: scaricata e rimpicciolita, poi passata a satori come dati ----------
