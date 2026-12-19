@@ -9,7 +9,7 @@ import { account, graph } from "./pubblica.js";
 
 const campi = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{media_type,media_url}";
 
-async function postInstagram(ig) {
+export async function postInstagram(ig) {
   const tutti = [];
   let dopo = null;
   for (let pagina = 0; pagina < 20; pagina++) {
@@ -23,9 +23,9 @@ async function postInstagram(ig) {
 
 const secondi = (iso) => String(Math.floor(new Date(iso).getTime() / 1000));
 
-async function ripubblica(pagina, m) {
-  const message = m.caption || "";
-  const backdated_time = secondi(m.timestamp);
+async function ripubblica(pagina, m, { conData = true, coda = "" } = {}) {
+  const message = `${m.caption || ""}${coda}`.trim();
+  const backdated_time = conData ? secondi(m.timestamp) : undefined;
   if (m.media_type === "IMAGE") {
     return (await graph(`${pagina}/photos`, { url: m.media_url, message, backdated_time })).post_id;
   }
@@ -39,9 +39,37 @@ async function ripubblica(pagina, m) {
     return (await graph(`${pagina}/feed`, p)).id;
   }
   if (m.media_type === "VIDEO") {
-    return (await graph(`${pagina}/videos`, { file_url: m.media_url, description: message, backdated_post: { backdated_time, backdated_time_granularity: "min" } })).id;
+    return (await graph(`${pagina}/videos`, { file_url: m.media_url, description: message, ...(conData ? { backdated_post: { backdated_time, backdated_time_granularity: "min" } } : {}) })).id;
   }
   throw new Error(`tipo ${m.media_type} non gestito`);
+}
+
+// ---------- lo specchio: ogni giorno su Facebook il post Instagram più vecchio non ancora ripubblicato ----------
+// Ogni post ripubblicato porta in fondo il suo link Instagram: è così che sappiamo quali sono già su Facebook
+// (niente database). Finiti i vecchi, ogni post nuovo di Instagram arriva su Facebook la mattina dopo.
+// Saltati: i caroselli del weekend, che la pubblicazione automatica mette già su Facebook da sola.
+const CODICE = /instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/g;
+async function giaSuFacebook(pagina) {
+  const codici = new Set();
+  for (const [percorso, campo] of [[`${pagina}/published_posts`, "message"], [`${pagina}/videos`, "description"]]) {
+    let dopo = null;
+    for (let i = 0; i < 5; i++) {
+      const r = await graph(percorso, { fields: campo, limit: "100", ...(dopo ? { after: dopo } : {}) }, "GET");
+      for (const x of r.data || []) for (const m of String(x[campo] || "").matchAll(CODICE)) codici.add(m[1]);
+      dopo = r.paging?.cursors?.after;
+      if (!r.paging?.next || !dopo) break;
+    }
+  }
+  return codici;
+}
+const codiceDi = (m) => (/\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/.exec(m.permalink || "") || [])[1];
+export async function specchioDelGiorno(pagina, ig) {
+  const [post, fatti] = await Promise.all([postInstagram(ig), giaSuFacebook(pagina)]);
+  const daFare = post.filter((m) => codiceDi(m) && !fatti.has(codiceDi(m)) && !/^Questo weekend in Toscana/.test(m.caption || ""));
+  if (!daFare.length) return { niente: true, giaFatti: fatti.size };
+  const m = daFare[0];
+  const id = await ripubblica(pagina, m, { conData: false, coda: `\n\n📲 Su Instagram: ${m.permalink}` });
+  return { facebook: id, instagram: m.permalink, del: m.timestamp, mancano: daFare.length - 1 };
 }
 
 export default async function handler(req, res) {

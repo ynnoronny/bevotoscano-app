@@ -11,7 +11,8 @@
 //   SOCIAL_ATTIVO    "1" per pubblicare davvero; senza, fa solo la prova e dice cosa pubblicherebbe
 //   CRON_SECRET      lo usa Vercel per far partire la pubblicazione: nessun altro può farlo
 //   facoltative: META_PAGE_ID e META_IG_ID (se mancano li chiede a Meta), SOCIAL_FB=0 per non
-//   pubblicare su Facebook, SOCIAL_CANTINA=0 o SOCIAL_WEEKEND=0 per spegnere una rubrica
+//   pubblicare su Facebook, SOCIAL_CANTINA=0, SOCIAL_WEEKEND=0 o SOCIAL_SPECCHIO=0 per spegnere una rubrica
+//   - ogni giorno, inoltre: su Facebook il post Instagram più vecchio non ancora ripubblicato (riallinea.js)
 //
 // Prova senza pubblicare (aperta a tutti, mostra solo dati pubblici):
 //   bevotoscano.com/api/social/pubblica?prova=1&giorno=2026-12-18
@@ -19,6 +20,7 @@
 //   bevotoscano.com/api/social/pubblica?verifica=1
 import { giornoRoma, valido, eVenerdi, didascaliaWeekend, didascaliaCantina } from "../../src/social/piano.js";
 import { weekend, cantinaDi, origineDi } from "../_social/dati.js";
+import { specchioDelGiorno } from "./riallinea.js";
 
 const VERSIONE = process.env.META_API_VERSION || "v25.0";
 const GRAPH = `https://graph.facebook.com/${VERSIONE}`;
@@ -117,10 +119,12 @@ async function postFb(pagina, urls, message) {
 }
 
 // Cosa si pubblica quel giorno, con le immagini e i testi
-async function piano(g, origine) {
+async function piano(g, origine, { solo = null, weekendOggi = false } = {}) {
   const img = (q) => `${origine}/api/social/immagine?${new URLSearchParams({ ...q, data: g })}`;
+  const vuoi = (t) => !solo || solo.includes(t);
   const lavori = [];
-  if (acceso("SOCIAL_CANTINA")) {
+  if (acceso("SOCIAL_SPECCHIO") && vuoi("specchio")) lavori.push({ tipo: "specchio", cosa: "su Facebook il post Instagram più vecchio non ancora ripubblicato" });
+  if (acceso("SOCIAL_CANTINA") && vuoi("cantina")) {
     const c = await cantinaDi(g);
     if (c) lavori.push({
       tipo: "cantina", cantina: { id: c.id, nome: c.nome, instagram: c.instagram || null },
@@ -128,7 +132,7 @@ async function piano(g, origine) {
       testoFacebook: didascaliaCantina(c, { perFacebook: true }),
     });
   }
-  if (acceso("SOCIAL_WEEKEND") && eVenerdi(g)) {
+  if (acceso("SOCIAL_WEEKEND") && vuoi("weekend") && (eVenerdi(g) || weekendOggi)) {
     const ev = await weekend(g);
     if (ev.length) lavori.push({
       tipo: "weekend",
@@ -144,7 +148,10 @@ async function piano(g, origine) {
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const g = valido(req.query.giorno) ? String(req.query.giorno) : giornoRoma();
-  const autorizzato = !!process.env.CRON_SECRET && req.headers.authorization === `Bearer ${process.env.CRON_SECRET}`;
+  const autorizzato = !!process.env.CRON_SECRET && (req.headers.authorization === `Bearer ${process.env.CRON_SECRET}` || req.query.chiave === process.env.CRON_SECRET);
+  // a mano: ?solo=cantina,weekend,specchio per fare solo alcune cose; ?weekend=1 per il carosello anche se non è venerdì
+  const solo = req.query.solo ? String(req.query.solo).split(",") : null;
+  const weekendOggi = req.query.weekend === "1";
   const prova = req.query.prova === "1" || !autorizzato || process.env.SOCIAL_ATTIVO !== "1" || !process.env.META_PAGE_TOKEN;
 
   // ?verifica=1: controlla solo che il token funzioni (nome della pagina e del profilo Instagram), senza pubblicare
@@ -158,7 +165,7 @@ export default async function handler(req, res) {
   }
 
   let lavori;
-  try { lavori = await piano(g, origineDi(req)); }
+  try { lavori = await piano(g, origineDi(req), { solo, weekendOggi }); }
   catch (e) { return res.status(500).json({ giorno: g, errore: `Dati non disponibili: ${e.message}` }); }
 
   if (prova) {
@@ -173,7 +180,9 @@ export default async function handler(req, res) {
   for (const l of lavori) {
     const esito = { tipo: l.tipo };
     try {
-      if (l.tipo === "cantina") {
+      if (l.tipo === "specchio") {
+        Object.assign(esito, await specchioDelGiorno(pagina, ig));
+      } else if (l.tipo === "cantina") {
         Object.assign(esito, { storia: await storiaIg(ig, l.storia, l.cantina.instagram) });
         if (acceso("SOCIAL_FB")) esito.facebook = await postFb(pagina, [l.post], l.testoFacebook);
       } else {
