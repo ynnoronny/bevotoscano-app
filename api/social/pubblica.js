@@ -6,7 +6,8 @@
 //     la copertina anche come storia, e un post Facebook con tutte le foto e il link agli eventi
 //
 // Variabili d'ambiente su Vercel (le inserisce Ronny, mai in chat):
-//   META_PAGE_TOKEN  token della pagina Facebook Bevotoscano (quello "che non scade")
+//   META_PAGE_TOKEN  token della pagina Facebook Bevotoscano (quello "che non scade"), oppure il token
+//                    di un utente che la gestisce: il token della pagina lo ricava da solo
 //   SOCIAL_ATTIVO    "1" per pubblicare davvero; senza, fa solo la prova e dice cosa pubblicherebbe
 //   CRON_SECRET      lo usa Vercel per far partire la pubblicazione: nessun altro può farlo
 //   facoltative: META_PAGE_ID e META_IG_ID (se mancano li chiede a Meta), SOCIAL_FB=0 per non
@@ -20,11 +21,13 @@ import { weekend, cantinaDi, origineDi } from "../_social/dati.js";
 const VERSIONE = process.env.META_API_VERSION || "v25.0";
 const GRAPH = `https://graph.facebook.com/${VERSIONE}`;
 const acceso = (nome) => process.env[nome] !== "0";
+// il token con cui pubblichiamo: quello della pagina (se META_PAGE_TOKEN è di un utente, lo ricaviamo in account())
+let TOKEN = process.env.META_PAGE_TOKEN;
 
 async function graph(percorso, parametri = {}, metodo = "POST") {
   const corpo = new URLSearchParams();
   for (const [k, v] of Object.entries(parametri)) if (v !== undefined && v !== null) corpo.append(k, typeof v === "string" ? v : JSON.stringify(v));
-  corpo.append("access_token", process.env.META_PAGE_TOKEN);
+  corpo.append("access_token", TOKEN);
   const url = metodo === "GET" ? `${GRAPH}/${percorso}?${corpo}` : `${GRAPH}/${percorso}`;
   const r = await fetch(url, { method: metodo, body: metodo === "GET" ? undefined : corpo, signal: AbortSignal.timeout(25000) });
   const j = await r.json().catch(() => ({}));
@@ -36,8 +39,21 @@ async function graph(percorso, parametri = {}, metodo = "POST") {
   return j;
 }
 
-// La pagina e il profilo Instagram collegato, dal token stesso (se non sono nelle variabili)
+// La pagina e il profilo Instagram collegato, dal token stesso (se non sono nelle variabili).
+// META_PAGE_TOKEN può essere il token della pagina oppure quello di un utente (o utente di sistema)
+// che gestisce la pagina: in quel caso prendiamo da Meta il token della pagina e usiamo quello.
 async function account() {
+  TOKEN = process.env.META_PAGE_TOKEN;
+  let pagine = null;
+  try { pagine = (await graph("me/accounts", { fields: "id,name,access_token,instagram_business_account" }, "GET")).data; }
+  catch { /* è già un token di pagina: /me/accounts vale solo per gli utenti */ }
+  if (pagine?.length) {
+    const p = pagine.find((x) => x.id === process.env.META_PAGE_ID) || pagine.find((x) => /bevotoscano/i.test(x.name || "")) || pagine.find((x) => x.instagram_business_account) || pagine[0];
+    if (p.access_token) TOKEN = p.access_token;
+    const ig = process.env.META_IG_ID || p.instagram_business_account?.id;
+    if (!ig) throw new Error(`La pagina ${p.name} non ha un profilo Instagram professionale collegato`);
+    return { pagina: p.id, ig };
+  }
   const pagina = process.env.META_PAGE_ID || (await graph("me", { fields: "id" }, "GET")).id;
   const ig = process.env.META_IG_ID || (await graph(pagina, { fields: "instagram_business_account" }, "GET")).instagram_business_account?.id;
   if (!ig) throw new Error("La pagina Facebook non ha un profilo Instagram professionale collegato");
