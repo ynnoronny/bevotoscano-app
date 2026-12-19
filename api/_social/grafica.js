@@ -129,17 +129,17 @@ function riepilogo(eventi, g) {
       h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 32, letterSpacing: 8, color: t.accento }, "RICAPITOLANDO"),
       h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 92, color: CREMA, marginTop: 8, lineHeight: 1, whiteSpace: "nowrap" }, "Il weekend in breve"),
       h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 50, color: t.accento, marginTop: 8 }, etichettaWeekend(weekendDi(g)))),
-    h("div", { flexDirection: "column", width: "100%", marginTop: 34, gap: tanti ? 20 : 28 },
+    h("div", { flexDirection: "column", width: "100%", marginTop: tanti ? 22 : 30, gap: tanti ? 12 : 26 },
       giorni.map((gr) => h("div", { flexDirection: "column", width: "100%" },
-        h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 28, letterSpacing: 4, color: t.accento, paddingBottom: 8, borderBottom: "2px solid rgba(245,240,232,0.25)" }, gr.giorno.toUpperCase()),
+        h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 28, letterSpacing: 4, color: t.accento, paddingLeft: 6 }, gr.giorno.toUpperCase()),
         // una riga per evento: il titolo (accorciato se serve) e, a destra, il comune
-        gr.eventi.map((e) => h("div", { width: "100%", alignItems: "baseline", justifyContent: "space-between", marginTop: tanti ? 8 : 14, gap: 20 },
-          h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: tanti ? 31 : 35, color: CREMA, flexShrink: 1, lineHeight: 1.15, ...(tanti ? { whiteSpace: "nowrap", overflow: "hidden" } : {}) }, taglia(breve(e.titolo), tanti ? (e.comune ? 46 : 56) : 90)),
+        gr.eventi.map((e) => h("div", { width: "100%", alignItems: "center", justifyContent: "space-between", marginTop: tanti ? 6 : 12, gap: 20, padding: tanti ? "8px 22px" : "18px 28px", borderRadius: 22, background: "rgba(245,240,232,0.12)" },
+          h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: tanti ? 29 : 35, color: CREMA, flexShrink: 1, lineHeight: 1.15, ...(tanti ? { whiteSpace: "nowrap", overflow: "hidden" } : {}) }, taglia(breve(e.titolo), tanti ? (e.comune ? 46 : 56) : 90)),
           e.comune ? h("div", { fontFamily: SANS, fontSize: tanti ? 24 : 26, color: "rgba(245,240,232,0.75)", flexShrink: 0, whiteSpace: "nowrap" }, e.comune) : null))))),
     h("div", { flexGrow: 1 }),
     h("div", { flexDirection: "column", alignItems: "center", width: "100%", gap: 18 },
-      h("div", { flexDirection: "column", alignItems: "center", width: "100%", padding: "28px 30px", borderRadius: 30, background: CREMA },
-        h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 52, color: VIOLA, textAlign: "center" }, "Hai un evento da segnalarci?"),
+      h("div", { flexDirection: "column", alignItems: "center", width: "100%", padding: tanti ? "18px 30px" : "28px 30px", borderRadius: 30, background: CREMA },
+        h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: tanti ? 44 : 52, color: VIOLA, textAlign: "center" }, "Hai un evento da segnalarci?"),
         h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 30, color: VINO, marginTop: 6, textAlign: "center" }, "Scrivicelo: lo aggiungiamo al calendario")),
       piede("Link in bio  ·  Eventi del weekend", 32)));
 }
