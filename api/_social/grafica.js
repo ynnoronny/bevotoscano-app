@@ -62,9 +62,9 @@ function copertina(eventi, g, H) {
       h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 62, color: t.accento, marginTop: 18 }, etichettaWeekend(weekendDi(g)))),
     h("div", { flexDirection: "column", width: "100%", marginTop: storia ? 90 : 50, gap: storia ? 26 : 20 },
       elenco.map((e) => h("div", { alignItems: "center", gap: 24, padding: "18px 28px", borderRadius: 26, background: "rgba(245,240,232,0.10)" },
-        h("div", { flexShrink: 0, width: 210, fontFamily: SANS, fontWeight: 800, fontSize: 30, color: t.accento }, quandoBreve(e, g)),
+        h("div", { flexShrink: 0, width: 150, fontFamily: SANS, fontWeight: 800, fontSize: 30, color: t.accento }, quandoBreve(e, g)),
         h("div", { flexDirection: "column", flexGrow: 1, flexShrink: 1 },
-          h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 40, color: CREMA, lineHeight: 1.1 }, taglia(e.titolo, 48)),
+          h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 40, color: CREMA, lineHeight: 1.1 }, taglia(e.titolo, storia ? 95 : 70)),
           e.comune ? h("div", { fontFamily: SANS, fontSize: 28, color: "rgba(245,240,232,0.8)", marginTop: 4 }, conProvincia(e.comune)) : null))),
       eventi.length > elenco.length ? h("div", { justifyContent: "center", fontFamily: SANS, fontWeight: 600, fontSize: 30, color: t.accento }, `e altri ${eventi.length - elenco.length}`) : null),
     h("div", { flexGrow: 1 }),
@@ -114,7 +114,7 @@ function cantina(c, foto, H) {
     h("div", { flexGrow: 1 }),
     h("div", { flexDirection: "column", alignItems: "center", padding: storia ? "0 0 150px" : "0 0 56px", gap: 18 },
       c.instagram ? h("div", { fontFamily: SANS, fontWeight: 800, fontSize: storia ? 46 : 38, color: CREMA }, `@${c.instagram}`) : null,
-      piede(`${SITO_BREVE}/cantine/${c.id}`, storia ? 36 : 32)));
+      piede(`${SITO_BREVE}/cantine`, storia ? 36 : 32)));
 }
 
 // ---------- foto: scaricata e rimpicciolita, poi passata a satori come dati ----------
