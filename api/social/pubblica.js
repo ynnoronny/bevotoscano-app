@@ -152,8 +152,8 @@ export default async function handler(req, res) {
     if (!process.env.META_PAGE_TOKEN) return res.status(200).json({ token: false, errore: "META_PAGE_TOKEN non c'è" });
     try {
       const { pagina, ig } = await account();
-      const [p, i] = await Promise.all([graph(pagina, { fields: "name" }, "GET"), graph(ig, { fields: "username" }, "GET")]);
-      return res.status(200).json({ token: true, pagina: p.name, instagram: `@${i.username}`, attivo: process.env.SOCIAL_ATTIVO === "1", orario: !!process.env.CRON_SECRET });
+      const [p, i] = await Promise.all([graph(pagina, { fields: "name" }, "GET"), graph(ig, { fields: "username,profile_picture_url" }, "GET")]);
+      return res.status(200).json({ token: true, pagina: p.name, instagram: `@${i.username}`, fotoProfilo: i.profile_picture_url, attivo: process.env.SOCIAL_ATTIVO === "1", orario: !!process.env.CRON_SECRET });
     } catch (e) { return res.status(200).json({ token: false, errore: e.message }); }
   }
 
