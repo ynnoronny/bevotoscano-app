@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import satori from "satori";
 import sharp from "sharp";
-import { dataSlide, luogoEvento, prezzoBreve, quandoBreve, etichettaWeekend, weekendDi, doveCantina, SITO_BREVE } from "../../src/social/piano.js";
+import { dataSlide, luogoEvento, prezzoBreve, quandoBreve, etichettaWeekend, weekendDi, doveCantina, perGiorno, SITO_BREVE } from "../../src/social/piano.js";
 import { cantinaPercorso } from "../../src/seo.js";
 import { conProvincia } from "../../src/province.js";
 
@@ -53,7 +53,8 @@ const piede = (testo, size = 36) => h("div", { justifyContent: "center", width: 
 // ---------- carosello del venerdì (1080x1350, 4:5) ----------
 // finale: l'ultima slide del carosello, che riassume tutto con un altro colore e invita a segnalare un evento
 function copertina(eventi, g, H, finale = false) {
-  const t = finale ? tema(1) : tema(3);
+  if (finale) return riepilogo(eventi, g);
+  const t = tema(3);
   const storia = H > 1500;
   const elenco = eventi.slice(0, storia ? 7 : finale ? 3 : 4);
   return h("div", { width: 1080, height: H, flexDirection: "column", alignItems: "center", background: sfondo(t), padding: storia ? "240px 70px 150px" : "54px 60px 50px" },
@@ -111,6 +112,36 @@ function slideEvento(e, i, tot, ig, foto = null) {
       h("div", { flexGrow: 1 }),
       ig ? h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 32, color: t.accento, marginBottom: 18 }, `@${ig}`) : null,
       piede("Link in bio  ·  Eventi del weekend", 34)));
+}
+
+// L'ultima slide del carosello: gli eventi per giorno, una riga ciascuno, e l'invito a segnalarne altri
+function riepilogo(eventi, g) {
+  const t = tema(1);
+  const giorni = perGiorno(eventi, g);
+  const tanti = eventi.length > 5;
+  // "Cantine Aperte a Natale: Natale a Castellare" → "Natale a Castellare", se più eventi hanno la stessa prima parte
+  const prima = (x) => (x.includes(": ") ? x.split(": ")[0] : null);
+  const conta = {}; for (const e of eventi) { const p = prima(e.titolo); if (p) conta[p] = (conta[p] || 0) + 1; }
+  const breve = (x) => (conta[prima(x)] > 1 ? x.slice(prima(x).length + 2) : x);
+  return h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", background: sfondo(t), padding: "54px 70px 50px" },
+    marchio(t, 46),
+    h("div", { flexDirection: "column", alignItems: "center", marginTop: 26 },
+      h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 32, letterSpacing: 8, color: t.accento }, "RICAPITOLANDO"),
+      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 92, color: CREMA, marginTop: 8, lineHeight: 1, whiteSpace: "nowrap" }, "Il weekend in breve"),
+      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 50, color: t.accento, marginTop: 8 }, etichettaWeekend(weekendDi(g)))),
+    h("div", { flexDirection: "column", width: "100%", marginTop: 34, gap: tanti ? 20 : 28 },
+      giorni.map((gr) => h("div", { flexDirection: "column", width: "100%" },
+        h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 28, letterSpacing: 4, color: t.accento, paddingBottom: 8, borderBottom: "2px solid rgba(245,240,232,0.25)" }, gr.giorno.toUpperCase()),
+        // una riga per evento: il titolo (accorciato se serve) e, a destra, il comune
+        gr.eventi.map((e) => h("div", { width: "100%", alignItems: "baseline", justifyContent: "space-between", marginTop: tanti ? 8 : 14, gap: 20 },
+          h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: tanti ? 31 : 35, color: CREMA, flexShrink: 1, lineHeight: 1.15, ...(tanti ? { whiteSpace: "nowrap", overflow: "hidden" } : {}) }, taglia(breve(e.titolo), tanti ? (e.comune ? 46 : 56) : 90)),
+          e.comune ? h("div", { fontFamily: SANS, fontSize: tanti ? 24 : 26, color: "rgba(245,240,232,0.75)", flexShrink: 0, whiteSpace: "nowrap" }, e.comune) : null))))),
+    h("div", { flexGrow: 1 }),
+    h("div", { flexDirection: "column", alignItems: "center", width: "100%", gap: 18 },
+      h("div", { flexDirection: "column", alignItems: "center", width: "100%", padding: "28px 30px", borderRadius: 30, background: CREMA },
+        h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 52, color: VIOLA, textAlign: "center" }, "Hai un evento da segnalarci?"),
+        h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 30, color: VINO, marginTop: 6, textAlign: "center" }, "Scrivicelo: lo aggiungiamo al calendario")),
+      piede("Link in bio  ·  Eventi del weekend", 32)));
 }
 
 // ---------- la cantina del giorno (storia 1080x1920, o post 1080x1350 per Facebook) ----------

@@ -157,3 +157,21 @@ export function doveCantina(c) {
   const luogo = c.comune ? `${c.comune}${prov && prov !== c.comune ? ` (${prov})` : ""}` : "";
   return [c.zona, luogo].filter(Boolean).join(" · ");
 }
+
+// Gli eventi del weekend divisi per giorno, per il riepilogo: [{ giorno: "sabato 19 dicembre", eventi: [...] }]
+// Un evento di più giorni sta nel primo giorno del weekend in cui c'è (o in quello di oggi, se è già iniziato).
+export function perGiorno(eventi, g) {
+  const { venerdi } = weekendDi(g);
+  const primo = g > venerdi ? g : venerdi;
+  const gruppi = new Map();
+  for (const e of eventi) {
+    const da = giornoRoma(e.inizio);
+    const k = da < primo ? primo : da;
+    if (!gruppi.has(k)) gruppi.set(k, []);
+    gruppi.get(k).push(e);
+  }
+  return [...gruppi.keys()].sort().map((k) => {
+    const d = daGiorno(k);
+    return { giorno: `${GIORNI[d.getUTCDay()]} ${d.getUTCDate()} ${MESI[d.getUTCMonth()]}`, eventi: gruppi.get(k) };
+  });
+}
