@@ -47,7 +47,8 @@ export function eventiDelWeekend(eventi, g, max = 9) {
   return (eventi || [])
     .filter((e) => {
       const da = giornoRoma(e.inizio), a = e.fine ? giornoRoma(e.fine) : da;
-      return da <= domenica && a >= venerdi;
+      // di sabato o domenica, solo quelli che ci sono ancora
+      return da <= domenica && a >= (g > venerdi ? g : venerdi);
     })
     .sort((x, y) => String(x.inizio).localeCompare(String(y.inizio)))
     .slice(0, max);
