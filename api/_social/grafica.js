@@ -123,13 +123,14 @@ function riepilogo(eventi, g) {
   const prima = (x) => (x.includes(": ") ? x.split(": ")[0] : null);
   const conta = {}; for (const e of eventi) { const p = prima(e.titolo); if (p) conta[p] = (conta[p] || 0) + 1; }
   const breve = (x) => (conta[prima(x)] > 1 ? x.slice(prima(x).length + 2) : x);
-  return h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", background: sfondo(t), padding: "54px 70px 50px" },
+  return h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", background: sfondo(t), padding: tanti ? "54px 70px 50px" : "80px 70px 60px" },
     marchio(t, 46),
-    h("div", { flexDirection: "column", alignItems: "center", marginTop: 26 },
+    h("div", { flexDirection: "column", alignItems: "center", marginTop: tanti ? 26 : 50 },
       h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 32, letterSpacing: 8, color: t.accento }, "RICAPITOLANDO"),
       h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 92, color: CREMA, marginTop: 8, lineHeight: 1, whiteSpace: "nowrap" }, "Il weekend in breve"),
       h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 50, color: t.accento, marginTop: 8 }, etichettaWeekend(weekendDi(g)))),
-    h("div", { flexDirection: "column", width: "100%", marginTop: tanti ? 22 : 30, gap: tanti ? 12 : 26 },
+    h("div", { flexGrow: 1 }),
+    h("div", { flexDirection: "column", width: "100%", gap: tanti ? 12 : 26 },
       giorni.map((gr) => h("div", { flexDirection: "column", width: "100%" },
         h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 28, letterSpacing: 4, color: t.accento, paddingLeft: 6 }, gr.giorno.toUpperCase()),
         // una riga per evento: il titolo (accorciato se serve) e, a destra, il comune
@@ -145,14 +146,15 @@ function segnala(foto) {
   const t = tema(0);
   return h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", background: sfondo(t), position: "relative" },
     foto ? img(foto, { position: "absolute", left: 0, top: 0, width: 1080, height: 1350, objectFit: "cover" }) : null,
-    h("div", { position: "absolute", left: 0, top: 0, width: 1080, height: 1350, background: "linear-gradient(180deg, rgba(20,8,20,0.55) 0%, rgba(20,8,20,0.15) 35%, rgba(46,24,48,0.75) 65%, rgba(46,24,48,0.95) 100%)" }),
-    h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", padding: "64px 80px 64px", position: "relative" },
+    h("div", { position: "absolute", left: 0, top: 0, width: 1080, height: 1350, background: "linear-gradient(180deg, rgba(20,8,20,0.55) 0%, rgba(46,24,48,0.7) 40%, rgba(46,24,48,0.78) 70%, rgba(46,24,48,0.9) 100%)" }),
+    h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", padding: "64px 90px 64px", position: "relative" },
       marchio(t, 56, true),
       h("div", { flexGrow: 1 }),
+      // al centro della slide
       h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 32, letterSpacing: 8, color: t.accento }, "IL CALENDARIO LO FACCIAMO INSIEME"),
-      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 108, color: CREMA, textAlign: "center", lineHeight: 1.02, marginTop: 18, justifyContent: "center" }, "Hai un evento da segnalarci?"),
-      h("div", { fontFamily: SANS, fontSize: 38, color: "rgba(245,240,232,0.92)", textAlign: "center", lineHeight: 1.35, marginTop: 26, justifyContent: "center" }, "Una degustazione, una cantina aperta, una cena in vigna: scrivicelo e lo aggiungiamo."),
-      h("div", { height: 56 }),
+      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 100, color: CREMA, textAlign: "center", lineHeight: 1.05, marginTop: 22, justifyContent: "center" }, "Hai un appuntamento col vino da segnalarci?"),
+      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 46, color: t.accento, textAlign: "center", lineHeight: 1.3, marginTop: 28, justifyContent: "center" }, "Scrivici, gli diamo un'occhiata volentieri."),
+      h("div", { flexGrow: 1 }),
       piede("Link in bio  ·  Segnala un evento", 36)));
 }
 
