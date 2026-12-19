@@ -52,7 +52,7 @@ export default async function handler(req, res) {
       const giorni = Math.floor(Date.parse(g) / 864e5) || 0;
       // due giorni a settimana, al posto del lunario, chiediamo una segnalazione (asciutta)
       const dow = new Date(`${g}T12:00:00Z`).getUTCDay();
-      const piede = { 1: "Una cantina da segnalarci? Scrivici in DM", 3: "Un'enoteca da segnalarci? Scrivici in DM" }[dow];
+      const piede = { 1: "Una cantina da segnalarci? Scrivici in DM o dall'app", 3: "Un'enoteca da segnalarci? Scrivici in DM o dall'app" }[dow];
       // un paesaggio diverso ogni giorno (il testo sta al centro: le foto con noi le usiamo nella chiusura del carosello)
       const foto = `${origineDi(req)}/img/social/${(giorni % FOTO_NOSTRE) + 1}.jpg`;
       buf = await immagineDetto(l, await fotoComeDati(foto, 1080, 1920), piede);

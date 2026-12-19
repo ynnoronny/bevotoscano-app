@@ -151,7 +151,7 @@ function segnala(foto) {
       marchio(t, 52, true),
       h("div", { flexGrow: 1 }),
       h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 104, color: CREMA, textAlign: "center", lineHeight: 1.05, justifyContent: "center" }, "Hai un evento da segnalarci?"),
-      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 50, color: t.accento, textAlign: "center", marginTop: 24, justifyContent: "center" }, "Scrivici in DM.")));
+      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 50, color: t.accento, textAlign: "center", marginTop: 24, justifyContent: "center" }, "Scrivici in DM o dall'app.")));
 }
 
 // ---------- l'oroscopo del vino (carosello 1080x1350, al cambio di segno del Sole) ----------
