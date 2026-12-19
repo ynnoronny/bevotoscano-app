@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { posta } from "./api.js";
+import { controllaRisposte } from "./crm.js";
 
 // La casella info@bevotoscano.com dentro /admin. Legge e invia passando dalla funzione
 // Supabase "posta": la password di Aruba non arriva mai nel browser.
@@ -24,6 +25,7 @@ export default function Posta({ onSessione }) {
   const [scrivi, setScrivi] = useState(null);
   const [err, setErr] = useState("");
   const [carico, setCarico] = useState(false);
+  const [esito, setEsito] = useState("");
 
   const gestisci = (e) => (e.message === "sessione" ? onSessione() : setErr(e.message));
 
@@ -34,7 +36,25 @@ export default function Posta({ onSessione }) {
       .catch(gestisci)
       .finally(() => setCarico(false));
   };
-  useEffect(() => { setLista(null); carica(); }, [cartella]);
+  // Il tasto "Aggiorna": rilegge la cartella, dice cosa è cambiato e porta nel CRM chi ha risposto.
+  const aggiorna = async () => {
+    setErr(""); setEsito(""); setCarico(true);
+    const prima = new Set((lista || []).map((m) => m.uid));
+    try {
+      const r = await posta("lista", { cartella });
+      setLista(r.mail); setAltre(r.altre);
+      const nuove = r.mail.filter((m) => !prima.has(m.uid)).length;
+      const ora = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+      let testo = `Aggiornata alle ${ora}: ${nuove === 0 ? "nessuna mail nuova" : nuove === 1 ? "una mail nuova" : `${nuove} mail nuove`}.`;
+      setEsito(testo);
+      if (cartella === "INBOX") {
+        const crm = await controllaRisposte().catch(() => null);
+        if (crm?.nuove) setEsito(`${testo} ${crm.nuove === 1 ? "Una risposta è entrata" : `${crm.nuove} risposte sono entrate`} nel CRM («Hanno risposto»).`);
+      }
+    } catch (e) { gestisci(e); }
+    setCarico(false);
+  };
+  useEffect(() => { setLista(null); setEsito(""); carica(); }, [cartella]);
   useEffect(() => { posta("cartelle").then((c) => c.length && setCartelle(c)).catch(() => {}); }, []);
 
   const apri = (m) => {
@@ -67,15 +87,18 @@ export default function Posta({ onSessione }) {
   const visibili = cartelle.filter((c) => c.speciale !== "\\Drafts");
   return (
     <>
+      <div className="row">
+        <button className="btn btn--primary" onClick={aggiorna} disabled={carico}>{carico ? "Aggiorno…" : "↻ Aggiorna"}</button>
+        <button className="btn btn--outline" onClick={() => setScrivi({ a: "", oggetto: "", testo: "" })}>+ Scrivi</button>
+      </div>
       <div className="chips">
         {visibili.map((c) => (
           <button key={c.path} className={`chip ${cartella === c.path ? "chip--on" : ""}`} onClick={() => setCartella(c.path)}>
             {NOMI[c.speciale] || c.nome || c.path}
           </button>
         ))}
-        <button className="chip" onClick={() => setScrivi({ a: "", oggetto: "", testo: "" })}>+ Scrivi</button>
-        <button className="chip" onClick={() => carica()} disabled={carico}>↻ Aggiorna</button>
       </div>
+      {esito && !err && <p className="muted">{esito}</p>}
       {err && <p className="error">{err}</p>}
       {!lista && !err && <p className="muted">Apro la casella…</p>}
       {lista && lista.length === 0 && <p className="muted">Nessuna mail qui.</p>}

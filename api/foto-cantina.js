@@ -9,6 +9,8 @@
 // Niente foto trovata: risponde 404 e l'app mette la foto di repertorio.
 
 const UN_MESE = 60 * 60 * 24 * 30;
+// le larghezze ammesse da Vercel per rimpicciolire le foto (le stesse di "images.sizes" in vercel.json)
+const LARGHEZZE = [320, 640, 960, 1280];
 // niente indirizzi interni o numerici: solo siti veri con un nome
 const SITO_OK = /^https?:\/\/(?!localhost|127\.|10\.|192\.168\.|169\.254\.|\[)[a-z0-9.-]+\.[a-z]{2,}(?::\d+)?(\/|$)/i;
 // loghi, icone e simili non sono foto della cantina
@@ -109,6 +111,10 @@ export default async function handler(req, res) {
   // le foto di Google hanno un indirizzo che dopo un po' scade: le ricontrolliamo ogni settimana
   const durata = google ? UN_MESE / 4 : UN_MESE;
   res.setHeader("Cache-Control", `public, s-maxage=${durata}, stale-while-revalidate=${durata}`);
+  // ?w=640: la foto arriva già rimpicciolita e in WebP (Image Optimization di Vercel, vedi vercel.json),
+  // invece dell'originale del sito della cantina, che spesso pesa qualche MB
+  const w = Number(req.query.w);
+  if (LARGHEZZE.includes(w)) return res.redirect(302, `/_vercel/image?url=${encodeURIComponent(foto)}&w=${w}&q=70`);
   return res.redirect(302, foto);
 }
 

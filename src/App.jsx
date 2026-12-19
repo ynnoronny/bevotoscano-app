@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { ESPERIENZE, CASSA, INSTAGRAM_URL } from "./data.js";
 import { saveLead, isEmail } from "./leads.js";
-import Oroscopo from "./games/Oroscopo.jsx";
-import QuizToscana from "./games/QuizToscana.jsx";
-import Admin from "./eventi/Admin.jsx";
+// Giochi e pannello admin si scaricano solo quando li apri: la prima pagina arriva prima.
+const Oroscopo = lazy(() => import("./games/Oroscopo.jsx"));
+const QuizToscana = lazy(() => import("./games/QuizToscana.jsx"));
+const Admin = lazy(() => import("./eventi/Admin.jsx"));
+const Attesa = ({ children }) => <Suspense fallback={<div className="app"><main className="page"><p className="muted">Carico…</p></main></div>}>{children}</Suspense>;
 import Shell from "./home/Shell.jsx";
 import { go, percorsoAttuale, suCambioPercorso } from "./nav.js";
 import { metaPercorso, applicaMeta, articoloLd } from "./seo.js";
@@ -29,16 +31,16 @@ export default function App() {
 
   // Un minigioco aperto prende tutto lo schermo.
   if (section === "gioca" && (sub === "oroscopo" || sub === "vitigno")) {
-    return <Oroscopo onExit={() => go("gioca")} />;
+    return <Attesa><Oroscopo onExit={() => go("gioca")} /></Attesa>;
   }
   if (section === "gioca" && sub === "quiz") {
-    return <QuizToscana onExit={() => go("gioca")} />;
+    return <Attesa><QuizToscana onExit={() => go("gioca")} /></Attesa>;
   }
   if (section === "gioca" && sub === "classifica") {
-    return <QuizToscana iniziale="classifica" onExit={() => go("gioca")} />;
+    return <Attesa><QuizToscana iniziale="classifica" onExit={() => go("gioca")} /></Attesa>;
   }
 
-  if (section === "admin") return <div className="app"><main className="page"><Admin /></main></div>;
+  if (section === "admin") return <Attesa><div className="app"><main className="page"><Admin /></main></div></Attesa>;
 
   // Tutto il resto vive nella schermata fissa: pills in alto, sotto scorre solo il contenuto.
   const aParte = section === "esperienze" ? <Esperienze /> : section === "cassa" ? <Cassa /> : null;

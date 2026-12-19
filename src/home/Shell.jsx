@@ -1,20 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { INSTAGRAM_URL, RYB_URL } from "../data.js";
 import { eventiPubblici, notiziePubbliche } from "../eventi/api.js";
-import { Dettagli } from "../eventi/AdminScanner.jsx";
+import { Dettagli } from "../eventi/Dettagli.jsx";
 import { senzaAuto, prezzoEv, conNavetta } from "../eventi/shared.js";
 import Eventi from "../eventi/Eventi.jsx";
-import Mappa from "../eventi/Mappa.jsx";
+import Mappa from "../eventi/MappaLazy.jsx";
 import { km, fmtKm, posizioneAttuale, CITTA } from "../eventi/geo.js";
 import Cantine, { dove, fotoDi, useLuoghi, Foto } from "./Cantine.jsx";
 import { trovaCantina } from "../fasce.js";
 import SegnalaScelta from "./SegnalaScelta.jsx";
 import { ARTICOLI, articolo, dataArticolo } from "../blog.js";
-import { DOMANDE } from "../games/quizData.js";
+import { DOMANDE, DAL_GIORNO } from "../games/quizData.js";
 import { SEGNI, segnoDa } from "../games/oroscopoData.js";
 import MESE from "../games/oroscopoMese.json";
 import { Classifica } from "../games/Classifiche.jsx";
-import { DAL_GIORNO } from "../games/QuizToscana.jsx";
 import { TEMI_BLOG, temaDi } from "../blog.js";
 import Link from "../Link.jsx";
 import Benvenuto, { segnoMio } from "./Benvenuto.jsx";
@@ -22,8 +21,9 @@ import AggiungiCalendario, { Indicazioni } from "../eventi/Calendario.jsx";
 import CondividiEvento from "../eventi/Condividi.jsx";
 import { conProvincia, provinciaDi } from "../province.js";
 import { Filtri, Riga, Scelta, Interruttore, SceltaProvincia } from "./Filtri.jsx";
-import { contaZone } from "../mappaFerma.js";
+import { contaZone } from "../zone.js";
 import { fotoDiRiserva } from "../repertorio.js";
+import { piccola } from "../immagini.js";
 import { zonaDi } from "../zone.js";
 import { lunario } from "../lunario.js";
 import { go, ritorno, paginaPrima, useStatoPagina } from "../nav.js";
@@ -264,8 +264,8 @@ export function Prezzo({ e }) {
 function SchedaEvento({ e, i, centro, attivo }) {
   const arrivo = comeArrivi(e, centro);
   // senza foto sua, un paesaggio diverso da tutti gli altri della pagina
-  const riserva = fotoDiRiserva(`evento-${e.id ?? i}`);
-  const foto = e.immagine || riserva;
+  const riserva = piccola(fotoDiRiserva(`evento-${e.id ?? i}`));
+  const foto = piccola(e.immagine) || riserva;
   return (
     <article id={`evento-${e.id}`} className={`ev ev--${["viola", "vino", "sole"][i % 3]} ${attivo ? "ev--attivo" : ""}`}>
       <div className="ev-su">
@@ -373,7 +373,7 @@ function SchedaArticolo({ a }) {
   return (
     <div className="art-box">
       <Link to={`blog/${a.id}`} className={`art ${a.notizia ? "art--notizia" : ""}`}>
-        {a.immagine && <img className="art-img" src={a.immagine} alt="" loading="lazy" />}
+        {a.immagine && <img className="art-img" src={piccola(a.immagine)} alt="" loading="lazy" />}
         <span className="art-tag">{a.tag}{a.data ? ` · ${dataArticolo(a.data)}` : ""}</span>
         <strong>{a.titolo}</strong>
         <span className="art-sotto">{a.sottotitolo}</span>
@@ -404,7 +404,7 @@ function Articolo({ id }) {
     <article className="page shell-pagina articolo">
       <span className="art-tag">{a.tag} · {dataArticolo(a.data)}</span>
       <TitoloArticolo a={a} />
-      {a.immagine && <img className="articolo-img" src={a.immagine} alt={a.alt || ""} />}
+      {a.immagine && <img className="articolo-img" src={piccola(a.immagine, 960)} alt={a.alt || ""} />}
       <p className="articolo-sotto">{a.sottotitolo}</p>
       {a.paragrafi.map((p, i) => <p key={i} className="articolo-p">{p}</p>)}
       <EventiDellArticolo id={a.id} />
@@ -674,7 +674,7 @@ function CantinaDelGiorno() {
     <Link to={cantinaPercorso(c)} className="home-cantina">
       {/* se la cantina non ha ancora una sua foto, un paesaggio come negli eventi */}
       <span className="home-cantina-foto">
-        <img src={foto || fotoDiRiserva(`cantina-${c.id}`)} alt="" loading="lazy" onError={() => setRotta(true)} />
+        <img src={piccola(foto || fotoDiRiserva(`cantina-${c.id}`))} alt="" loading="lazy" onError={() => setRotta(true)} />
       </span>
       <span className="home-cantina-testo">
         <strong>{c.nome}</strong>

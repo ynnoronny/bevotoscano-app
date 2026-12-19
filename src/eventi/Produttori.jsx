@@ -56,12 +56,18 @@ export default function Produttori({ onEsci }) {
       setLista(l);
       // chi ha risposto a info@ entra (o si aggiorna) da solo
       if (!online()) return;
-      setNota("Controllo le risposte arrivate su info@…");
-      controllaRisposte()
-        .then((r) => { if (r.lista) setLista(r.lista); setNota(r.nuove ? `↩ ${r.nuove === 1 ? "Una nuova risposta" : `${r.nuove} nuove risposte`} su info@: le trovi in «Hanno risposto».` : ""); })
-        .catch((e) => (e.message === "sessione" ? onEsci() : setNota(`Non riesco a controllare le risposte: ${e.message}`)));
+      risposte(false);
     }).catch((e) => { setLista([]); guasto(e); });
   }, []);
+  // chi ha risposto a info@ entra (o si aggiorna) nel CRM; col tasto "Aggiorna" lo dice anche se non c'è niente di nuovo
+  const [controllo, setControllo] = useState(false);
+  const risposte = (aMano) => {
+    setNota("Controllo le risposte arrivate su info@…"); setControllo(true);
+    controllaRisposte()
+      .then((r) => { if (r.lista) setLista(r.lista); setNota(r.nuove ? `↩ ${r.nuove === 1 ? "Una nuova risposta" : `${r.nuove} nuove risposte`} su info@: le trovi in «Hanno risposto».` : aMano ? `Nessuna risposta nuova su info@ (controllato alle ${new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}).` : ""); })
+      .catch((e) => (e.message === "sessione" ? onEsci() : setNota(`Non riesco a controllare le risposte: ${e.message}`)))
+      .finally(() => setControllo(false));
+  };
   useEffect(() => { if (lista) aggiornaCache(lista); }, [lista]);
   useEffect(() => { if (online()) modelliMail().then(setModelli).catch((e) => { setModelli([]); guasto(e); }); }, []);
 
@@ -110,6 +116,7 @@ export default function Produttori({ onEsci }) {
         ))}
         <button className={`chip ${vista === "modelli" ? "chip--on" : ""}`} onClick={() => setVista("modelli")}>✉️ Modelli mail</button>
         <button className="chip" onClick={() => setModifica({ ...VUOTO })}>+ Aggiungi contatto</button>
+        {online() && <button className="chip" disabled={controllo} onClick={() => risposte(true)}>{controllo ? "Controllo…" : "↻ Aggiorna risposte"}</button>}
       </div>
       {err && <p className="error">{err}</p>}
       {nota && <p className="admin-nota">{nota}</p>}
