@@ -1,0 +1,45 @@
+// Le immagini da pubblicare, in JPEG, sempre ricalcolate dai dati del sito:
+//   /api/social/immagine?tipo=copertina&data=2026-12-18        copertina del carosello del weekend (4:5)
+//   /api/social/immagine?tipo=evento&n=1&data=2026-12-18       slide n del carosello (un evento)
+//   /api/social/immagine?tipo=storia-weekend&data=2026-12-18   la copertina come storia (9:16)
+//   /api/social/immagine?tipo=cantina&data=2026-12-18          storia "La cantina del giorno" (9:16)
+//   /api/social/immagine?tipo=cantina&formato=post&data=…      la stessa in 4:5, per Facebook
+// Senza data vale oggi. Instagram scarica queste immagini da qui quando pubblichiamo.
+import { giornoRoma, valido } from "../../src/social/piano.js";
+import { immagineCopertina, immagineEvento, immagineCantina, fotoComeDati } from "../_social/grafica.js";
+import { weekend, cantinaDi, fotoCantina, origineDi } from "../_social/dati.js";
+
+export default async function handler(req, res) {
+  const tipo = String(req.query.tipo || "");
+  const g = valido(req.query.data) ? String(req.query.data) : giornoRoma();
+  try {
+    let buf;
+    if (tipo === "copertina" || tipo === "storia-weekend") {
+      const ev = await weekend(g);
+      if (!ev.length) return res.status(404).send("Nessun evento nel weekend");
+      buf = await immagineCopertina(ev, g, { storia: tipo === "storia-weekend" });
+    } else if (tipo === "evento") {
+      const ev = await weekend(g);
+      const n = Number(req.query.n) || 1;
+      const e = ev[n - 1];
+      if (!e) return res.status(404).send("Evento non trovato");
+      buf = await immagineEvento(e, n, ev.length, e._ig);
+    } else if (tipo === "cantina") {
+      const c = await cantinaDi(g);
+      if (!c) return res.status(404).send("Nessuna cantina");
+      const storia = req.query.formato !== "post";
+      let foto = null;
+      for (const u of fotoCantina(c, origineDi(req))) if ((foto = await fotoComeDati(u, 1080, storia ? 980 : 640))) break;
+      buf = await immagineCantina(c, foto, { storia });
+    } else {
+      return res.status(400).send("tipo: copertina, evento, storia-weekend, cantina");
+    }
+    res.setHeader("Content-Type", "image/jpeg");
+    // la stessa data dà sempre la stessa immagine: Vercel la tiene in memoria qualche ora
+    res.setHeader("Cache-Control", "public, s-maxage=21600, stale-while-revalidate=86400");
+    return res.status(200).send(buf);
+  } catch (err) {
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(500).send(`Errore: ${err.message}`);
+  }
+}

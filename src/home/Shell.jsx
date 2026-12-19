@@ -14,7 +14,6 @@ import { DOMANDE, DAL_GIORNO } from "../games/quizData.js";
 import { SEGNI, segnoDa } from "../games/oroscopoData.js";
 import MESE from "../games/oroscopoMese.json";
 import { Classifica } from "../games/Classifiche.jsx";
-import { CANTINE } from "../data.js";
 import { TEMI_BLOG, temaDi } from "../blog.js";
 import Link from "../Link.jsx";
 import Benvenuto, { segnoMio } from "./Benvenuto.jsx";
@@ -31,6 +30,7 @@ import { go, ritorno, paginaPrima, useStatoPagina } from "../nav.js";
 import Cuore from "../Cuore.jsx";
 import { usePreferiti, copiaEvento, copiaArticolo, perTipo, TIPI_PREFERITI } from "../preferiti.js";
 import { eventoPercorso, FILTRI_EVENTI, cantinaPercorso } from "../seo.js";
+import { cantinaDelGiorno, daRaccontare } from "../social/piano.js";
 
 // La schermata unica di Bevotoscano: una cornice fissa, uguale su telefono e computer.
 // In alto il marchio e le pills (scorrono col dito), sotto scorre solo il contenuto
@@ -662,9 +662,10 @@ function PrefLink({ x, children }) {
 }
 
 // Una cantina diversa ogni giorno, tra quelle scelte da noi.
+// La stessa cantina della storia Instagram di oggi (src/social/piano.js): chi arriva dal link in bio la ritrova qui.
 function CantinaDelGiorno() {
-  const oggi = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
-  const c = CANTINE[(oggi * 7) % CANTINE.length];
+  const luoghi = useLuoghi();
+  const c = luoghi.pronto ? cantinaDelGiorno(luoghi.cantine.filter(daRaccontare)) : null;
   // la foto dal sito della cantina; se non si trova, il paesaggio di repertorio
   const [rotta, setRotta] = useState(false);
   if (!c) return null;
