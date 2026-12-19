@@ -26,7 +26,7 @@ const acceso = (nome) => process.env[nome] !== "0";
 // il token con cui pubblichiamo: quello della pagina (se META_PAGE_TOKEN è di un utente, lo ricaviamo in account())
 let TOKEN = process.env.META_PAGE_TOKEN;
 
-async function graph(percorso, parametri = {}, metodo = "POST") {
+export async function graph(percorso, parametri = {}, metodo = "POST") {
   const corpo = new URLSearchParams();
   for (const [k, v] of Object.entries(parametri)) if (v !== undefined && v !== null) corpo.append(k, typeof v === "string" ? v : JSON.stringify(v));
   corpo.append("access_token", TOKEN);
@@ -44,7 +44,7 @@ async function graph(percorso, parametri = {}, metodo = "POST") {
 // La pagina e il profilo Instagram collegato, dal token stesso (se non sono nelle variabili).
 // META_PAGE_TOKEN può essere il token della pagina oppure quello di un utente (o utente di sistema)
 // che gestisce la pagina: in quel caso prendiamo da Meta il token della pagina e usiamo quello.
-async function account() {
+export async function account() {
   TOKEN = process.env.META_PAGE_TOKEN;
   let pagine = null;
   try { pagine = (await graph("me/accounts", { fields: "id,name,access_token,instagram_business_account" }, "GET")).data; }
