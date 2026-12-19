@@ -12,7 +12,7 @@
 import { giornoRoma, valido } from "../../src/social/piano.js";
 import { lunario } from "../../src/lunario.js";
 import { immagineCopertina, immagineEvento, immagineCantina, immagineSegnala, immagineDetto, immagineOroscopoCopertina, immagineOroscopoSegno, immagineOroscopoChiusura, fotoComeDati } from "../_social/grafica.js";
-import { weekend, cantinaDi, fotoCantina, fotoEvento, fotoNostra, origineDi, oroscopoDelMese } from "../_social/dati.js";
+import { weekend, cantinaDi, fotoCantina, fotoEvento, fotoNostra, fotoNoi, FOTO_NOSTRE, origineDi, oroscopoDelMese } from "../_social/dati.js";
 import { SEGNI } from "../../src/games/oroscopoData.js";
 
 export default async function handler(req, res) {
@@ -38,7 +38,7 @@ export default async function handler(req, res) {
       for (const u of fotoEvento(e, origineDi(req), n - 1, g)) if ((foto = await fotoComeDati(u, 1080, 470))) break;
       buf = await immagineEvento(e, n, ev.length, e._ig, foto);
     } else if (tipo === "segnala") {
-      buf = await immagineSegnala(await fotoComeDati(fotoNostra(origineDi(req), g, 3), 1080, 1350));
+      buf = await immagineSegnala(await fotoComeDati(fotoNoi(origineDi(req), Math.floor(Date.parse(g) / (7 * 864e5))), 1080, 1350));
     } else if (tipo === "oroscopo") {
       // n=0 copertina, n=1..12 un segno per slide (dall'Ariete ai Pesci), n=13 chiusura
       const m = oroscopoDelMese();
@@ -53,7 +53,9 @@ export default async function handler(req, res) {
       // due giorni a settimana, al posto del lunario, chiediamo una segnalazione (asciutta)
       const dow = new Date(`${g}T12:00:00Z`).getUTCDay();
       const piede = { 1: "Una cantina da segnalarci? Scrivici in DM", 3: "Un'enoteca da segnalarci? Scrivici in DM" }[dow];
-      buf = await immagineDetto(l, await fotoComeDati(fotoNostra(origineDi(req), "", giorni % 7), 1080, 1920), piede);
+      // un paesaggio diverso ogni giorno (il testo sta al centro: le foto con noi le usiamo nella chiusura del carosello)
+      const foto = `${origineDi(req)}/img/social/${(giorni % FOTO_NOSTRE) + 1}.jpg`;
+      buf = await immagineDetto(l, await fotoComeDati(foto, 1080, 1920), piede);
     } else if (tipo === "cantina") {
       const c = await cantinaDi(g);
       if (!c) return res.status(404).send("Nessuna cantina");

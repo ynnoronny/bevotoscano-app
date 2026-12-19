@@ -35,11 +35,13 @@ export const origineDi = (req) => `https://${req.headers["x-forwarded-host"] || 
 
 // La foto di un evento: la sua, o l'anteprima della pagina dell'evento o dell'organizzatore, o un paesaggio nostro
 // Le foto nostre per gli eventi senza foto: 7 diverse, così nella stessa settimana non si ripetono
-const FOTO_NOSTRE = 7;
+export const FOTO_NOSTRE = 34; // public/img/social/1..34.jpg: paesaggi, borghi, vigne, bottiglie (niente persone)
+const FOTO_NOI = 6; // public/img/social/noi/1..6.jpg: Ronny e Marianna, solo per le slide "da segnalarci"
 export const fotoNostra = (origine, g = "", i = 0) => {
   const settimana = Math.floor(Date.parse(g || "2026-01-01") / (7 * 864e5)) || 0;
   return `${origine}/img/social/${((i + settimana) % FOTO_NOSTRE) + 1}.jpg`;
 };
+export const fotoNoi = (origine, n = 0) => `${origine}/img/social/noi/${(Math.abs(n) % FOTO_NOI) + 1}.jpg`;
 export function fotoEvento(e, origine, i = 0, g = "") {
   const nostra = fotoNostra(origine, g, i);
   const sito = (u) => { try { return new URL(u).origin; } catch { return null; } };

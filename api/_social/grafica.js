@@ -141,19 +141,17 @@ function riepilogo(eventi, g) {
     piede("Link in bio  ·  Eventi del weekend", 32));
 }
 
-// La slide di chiusura: una foto a tutto schermo e una domanda, asciutta
+// La slide di chiusura: una nostra foto (Ronny e Marianna) ben visibile, e la domanda in basso
 function segnala(foto) {
   const t = tema(0);
   return h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", background: sfondo(t), position: "relative" },
     foto ? img(foto, { position: "absolute", left: 0, top: 0, width: 1080, height: 1350, objectFit: "cover" }) : null,
-    h("div", { position: "absolute", left: 0, top: 0, width: 1080, height: 1350, background: "linear-gradient(180deg, rgba(20,8,20,0.55) 0%, rgba(46,24,48,0.7) 40%, rgba(46,24,48,0.78) 70%, rgba(46,24,48,0.9) 100%)" }),
-    h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", padding: "64px 90px 64px", position: "relative" },
-      marchio(t, 56, true),
+    h("div", { position: "absolute", left: 0, top: 0, width: 1080, height: 1350, background: "linear-gradient(180deg, rgba(20,8,20,0.45) 0%, rgba(20,8,20,0) 18%, rgba(20,8,20,0) 45%, rgba(46,24,48,0.85) 72%, rgba(46,24,48,0.95) 100%)" }),
+    h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", padding: "56px 90px 90px", position: "relative" },
+      marchio(t, 52, true),
       h("div", { flexGrow: 1 }),
-      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 116, color: CREMA, textAlign: "center", lineHeight: 1.05, justifyContent: "center" }, "Hai un evento da segnalarci?"),
-      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 50, color: t.accento, textAlign: "center", marginTop: 28, justifyContent: "center" }, "Scrivici in DM."),
-      h("div", { flexGrow: 1 }),
-      h("div", { height: 90 })));
+      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 104, color: CREMA, textAlign: "center", lineHeight: 1.05, justifyContent: "center" }, "Hai un evento da segnalarci?"),
+      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 50, color: t.accento, textAlign: "center", marginTop: 24, justifyContent: "center" }, "Scrivici in DM.")));
 }
 
 // ---------- l'oroscopo del vino (carosello 1080x1350, al cambio di segno del Sole) ----------
