@@ -180,6 +180,23 @@ export default async function handler(req, res) {
     } catch (e) { return res.status(200).json({ token: false, errore: e.message }); }
   }
 
+  // ?prova20=1 (solo con la chiave): crea un carosello di 20 immagini (le nostre foto) SENZA pubblicarlo,
+  // per sapere se Instagram ne accetta più di 10 via API. Con &pubblica=1 lo pubblica davvero.
+  if (req.query.prova20 === "1") {
+    if (!autorizzato) return res.status(403).json({ errore: "serve la chiave" });
+    const n = Math.min(20, Number(req.query.quante) || 20);
+    try {
+      const { ig } = await account();
+      const figli = [];
+      for (let i = 1; i <= n; i++) figli.push((await graph(`${ig}/media`, { image_url: `${origineDi(req)}/img/social/${i + 7}.jpg`, is_carousel_item: "true" })).id);
+      for (const f of figli) await aspettaPronto(f);
+      const { id } = await graph(`${ig}/media`, { media_type: "CAROUSEL", children: figli.join(","), caption: "Prova (da cancellare)" });
+      await aspettaPronto(id);
+      const pubblicato = req.query.pubblica === "1" ? (await graph(`${ig}/media_publish`, { creation_id: id })).id : null;
+      return res.status(200).json({ immagini: n, contenitore: id, accettato: true, pubblicato });
+    } catch (e) { return res.status(200).json({ immagini: n, accettato: false, errore: e.message, meta: e.meta || null }); }
+  }
+
   let lavori;
   try { lavori = await piano(g, origineDi(req), { solo, weekendOggi }); }
   catch (e) { return res.status(500).json({ giorno: g, errore: `Dati non disponibili: ${e.message}` }); }
