@@ -151,14 +151,67 @@ function segnala(foto) {
       marchio(t, 56, true),
       h("div", { flexGrow: 1 }),
       // al centro della slide
-      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 100, color: CREMA, textAlign: "center", lineHeight: 1.05, justifyContent: "center" }, "Hai un appuntamento col vino da segnalarci?"),
-      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 46, color: t.accento, textAlign: "center", lineHeight: 1.3, marginTop: 28, justifyContent: "center" }, "Scrivici, gli diamo un'occhiata volentieri."),
+      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 116, color: CREMA, textAlign: "center", lineHeight: 1.05, justifyContent: "center" }, "Hai un evento da segnalarci?"),
+      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 46, color: t.accento, textAlign: "center", lineHeight: 1.3, marginTop: 28, justifyContent: "center" }, "Mandacelo dal sito."),
       h("div", { flexGrow: 1 }),
-      piede("Link in bio  ·  Segnala un evento", 36)));
+      piede("Link in bio  ·  Segnala", 36)));
+}
+
+// ---------- l'oroscopo del vino (carosello 1080x1350, al cambio di segno del Sole) ----------
+const MESI_O = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+const dataO = (iso) => { const [, m, g] = iso.split("-").map(Number); return `${g} ${MESI_O[m - 1]}`; };
+const periodoSegno = (s) => `${s.dal[1]} ${MESI_O[s.dal[0] - 1].slice(0, 3)} – ${s.al[1]} ${MESI_O[s.al[0] - 1].slice(0, 3)}`;
+
+function oroscopoCopertina(mese, foto) {
+  const t = tema(0);
+  return h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", background: sfondo(t), position: "relative" },
+    foto ? img(foto, { position: "absolute", left: 0, top: 0, width: 1080, height: 1350, objectFit: "cover" }) : null,
+    h("div", { position: "absolute", left: 0, top: 0, width: 1080, height: 1350, background: "linear-gradient(180deg, rgba(20,8,20,0.6) 0%, rgba(46,24,48,0.72) 45%, rgba(46,24,48,0.92) 100%)" }),
+    h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", padding: "64px 90px 64px", position: "relative" },
+      marchio(t, 56, true),
+      h("div", { flexGrow: 1 }),
+      h("div", { padding: "12px 30px", borderRadius: 50, background: t.accento, color: VIOLA, fontFamily: SANS, fontWeight: 800, fontSize: 30, letterSpacing: 5 }, "L'OROSCOPO DEL VINO"),
+      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 112, color: CREMA, textAlign: "center", lineHeight: 1.05, marginTop: 34, justifyContent: "center" }, mese.edizione),
+      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 50, color: t.accento, marginTop: 18 }, `dal ${dataO(mese.dal)} al ${dataO(mese.al)}`),
+      h("div", { fontFamily: SANS, fontSize: 34, color: "rgba(245,240,232,0.9)", textAlign: "center", lineHeight: 1.45, marginTop: 44, justifyContent: "center" }, "Ogni segno col suo vitigno toscano, e un bicchiere per il mese."),
+      h("div", { flexGrow: 1 }),
+      piede("Scorri e trova il tuo segno", 36)));
+}
+
+const metaSegno = (s, x, i) => h("div", { flex: 1, width: 1080, flexDirection: "column", justifyContent: "center", padding: "0 80px", background: s.gradient, position: "relative" },
+  h("div", { position: "absolute", left: 0, top: 0, width: 1080, height: "100%", background: "rgba(30,12,30,0.35)" }),
+  h("div", { flexDirection: "column", position: "relative" },
+    h("div", { alignItems: "flex-end", justifyContent: "space-between" },
+      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 84, color: CREMA, lineHeight: 1 }, s.segno),
+      h("div", { padding: "10px 26px", borderRadius: 50, background: CREMA, color: VIOLA, fontFamily: SANS, fontWeight: 800, fontSize: 28 }, s.vitigno)),
+    h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 26, color: "rgba(245,240,232,0.75)", marginTop: 8, letterSpacing: 2 }, periodoSegno(s).toUpperCase()),
+    h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 44, color: "#FFE3B0", marginTop: 20, lineHeight: 1.15 }, x.titolo),
+    h("div", { fontFamily: SANS, fontSize: 31, color: CREMA, marginTop: 14, lineHeight: 1.4 }, x.testo),
+    h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 28, color: "#FFE3B0", marginTop: 18, lineHeight: 1.35 }, `Nel bicchiere: ${x.vino.charAt(0).toLowerCase()}${x.vino.slice(1)}`)));
+
+function oroscopoCoppia(coppia, mese) {
+  return h("div", { width: 1080, height: 1350, flexDirection: "column", background: VIOLA },
+    metaSegno(coppia[0], mese.testi[coppia[0].id], 0),
+    h("div", { height: 6, width: 1080, background: "rgba(245,240,232,0.35)" }),
+    metaSegno(coppia[1], mese.testi[coppia[1].id], 1));
+}
+
+function oroscopoChiusura(foto) {
+  const t = tema(2);
+  return h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", background: sfondo(t), position: "relative" },
+    foto ? img(foto, { position: "absolute", left: 0, top: 0, width: 1080, height: 1350, objectFit: "cover" }) : null,
+    h("div", { position: "absolute", left: 0, top: 0, width: 1080, height: 1350, background: "linear-gradient(180deg, rgba(20,8,20,0.55) 0%, rgba(46,24,48,0.75) 50%, rgba(46,24,48,0.9) 100%)" }),
+    h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", padding: "64px 90px 64px", position: "relative" },
+      marchio(t, 56, true),
+      h("div", { flexGrow: 1 }),
+      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 96, color: CREMA, textAlign: "center", lineHeight: 1.08, justifyContent: "center" }, "Con chi lo bevi questo mese?"),
+      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 46, color: t.accento, textAlign: "center", lineHeight: 1.3, marginTop: 28, justifyContent: "center" }, "Sul sito trovi il segno che ti va a genio e quello che ti fa girare le scatole."),
+      h("div", { flexGrow: 1 }),
+      piede("Link in bio  ·  Gioca  ·  Oroscopo", 36)));
 }
 
 // ---------- il detto del giorno (storia 1080x1920): il proverbio del lunario del sito su una nostra foto ----------
-function detto(l, foto) {
+function detto(l, foto, piedeTesto = "Link in bio  ·  Il lunario del vino") {
   const t = tema(l.proverbio.length);
   const sotto = [l.luna && l.luna.nome, l.lavori && l.lavori.cosa].filter(Boolean).join("  ·  ");
   return h("div", { width: 1080, height: 1920, flexDirection: "column", alignItems: "center", background: sfondo(t), position: "relative" },
@@ -172,7 +225,7 @@ function detto(l, foto) {
       h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: misura(l.proverbio, 112, 78, 70), color: CREMA, textAlign: "center", lineHeight: 1.1, marginTop: 50, justifyContent: "center", textShadow: "0 2px 14px rgba(0,0,0,0.5)" }, `«${l.proverbio}»`),
       sotto ? h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 34, color: t.accento, marginTop: 50, textAlign: "center", justifyContent: "center" }, sotto) : null,
       h("div", { flexGrow: 1 }),
-      piede("Link in bio  ·  Il lunario del vino", 36)));
+      piede(piedeTesto, 36)));
 }
 
 // ---------- la cantina del giorno (storia 1080x1920, o post 1080x1350 per Facebook) ----------
@@ -215,7 +268,10 @@ async function jpeg(albero, W, H) {
 }
 
 export const immagineCopertina = (eventi, g, { storia = false, finale = false } = {}) => jpeg(copertina(eventi, g, storia ? 1920 : 1350, finale), 1080, storia ? 1920 : 1350);
-export const immagineDetto = (l, foto) => jpeg(detto(l, foto), 1080, 1920);
+export const immagineOroscopoCopertina = (mese, foto) => jpeg(oroscopoCopertina(mese, foto), 1080, 1350);
+export const immagineOroscopoCoppia = (coppia, mese) => jpeg(oroscopoCoppia(coppia, mese), 1080, 1350);
+export const immagineOroscopoChiusura = (foto) => jpeg(oroscopoChiusura(foto), 1080, 1350);
+export const immagineDetto = (l, foto, piedeTesto) => jpeg(detto(l, foto, piedeTesto), 1080, 1920);
 export const immagineSegnala = (foto) => jpeg(segnala(foto), 1080, 1350);
 export const immagineEvento = (e, i, tot, ig, foto) => jpeg(slideEvento(e, i, tot, ig, foto), 1080, 1350);
 export const immagineCantina = (c, foto, { storia = true } = {}) => jpeg(cantina(c, foto, storia ? 1920 : 1350), 1080, storia ? 1920 : 1350);

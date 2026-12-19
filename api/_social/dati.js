@@ -47,3 +47,23 @@ export function fotoEvento(e, origine, i = 0, g = "") {
   return [e.immagine, ...[e.link, e.fonte_url].map(sito).filter(Boolean).map(q), nostra]
     .filter((u, i, l) => u && l.indexOf(u) === i);
 }
+
+// L'oroscopo del mese (lo riscrive la routine mensile a ogni cambio di segno del Sole)
+import { readFileSync as leggiFile } from "node:fs";
+export const oroscopoDelMese = () => JSON.parse(leggiFile(new URL("../../src/games/oroscopoMese.json", import.meta.url), "utf8"));
+// il carosello dell'oroscopo esce il giorno in cui cambia il segno, o nei 4 giorni dopo se la routine lo aggiorna in ritardo
+export function oroscopoDaPubblicare(g) {
+  const m = oroscopoDelMese();
+  const giorni = (Date.parse(g) - Date.parse(m.dal)) / 864e5;
+  return giorni >= 0 && giorni <= 4 ? m : null;
+}
+export function didascaliaOroscopo(m, { perFacebook = false } = {}) {
+  const d = (iso) => { const [, mm, gg] = iso.split("-").map(Number); return `${gg} ${["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"][mm - 1]}`; };
+  return [
+    `L'oroscopo del vino · ${m.edizione}, dal ${d(m.dal)} al ${d(m.al)}.`,
+    m.cielo,
+    "Scorri e trova il tuo segno, col suo vitigno e un bicchiere per il mese.",
+    perFacebook ? "Sul sito c'è anche con chi berlo e con chi no: https://bevotoscano.com/gioca/oroscopo" : "Sul sito c'è anche con chi berlo e con chi no: link in bio.",
+    perFacebook ? "" : "#oroscopodelvino #vinotoscano #bevotoscano",
+  ].filter(Boolean).join("\n\n");
+}
