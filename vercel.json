@@ -87,6 +87,10 @@
     {
       "path": "/api/social/pubblica",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/social/pubblica?solo=detto",
+      "schedule": "30 16 * * *"
     }
   ],
   "functions": {

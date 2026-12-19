@@ -6,9 +6,11 @@
 //   /api/social/immagine?tipo=storia-weekend&data=2026-12-18   la copertina come storia (9:16)
 //   /api/social/immagine?tipo=cantina&data=2026-12-18          storia "La cantina del giorno" (9:16)
 //   /api/social/immagine?tipo=cantina&formato=post&data=…      la stessa in 4:5, per Facebook
+//   /api/social/immagine?tipo=detto&data=2026-12-18            storia "Il detto del giorno" (9:16), dal lunario del sito
 // Senza data vale oggi. Instagram scarica queste immagini da qui quando pubblichiamo.
 import { giornoRoma, valido } from "../../src/social/piano.js";
-import { immagineCopertina, immagineEvento, immagineCantina, immagineSegnala, fotoComeDati } from "../_social/grafica.js";
+import { lunario } from "../../src/lunario.js";
+import { immagineCopertina, immagineEvento, immagineCantina, immagineSegnala, immagineDetto, fotoComeDati } from "../_social/grafica.js";
 import { weekend, cantinaDi, fotoCantina, fotoEvento, fotoNostra, origineDi } from "../_social/dati.js";
 
 export default async function handler(req, res) {
@@ -35,6 +37,11 @@ export default async function handler(req, res) {
       buf = await immagineEvento(e, n, ev.length, e._ig, foto);
     } else if (tipo === "segnala") {
       buf = await immagineSegnala(await fotoComeDati(fotoNostra(origineDi(req), g, 3), 1080, 1350));
+    } else if (tipo === "detto") {
+      // a mezzogiorno di quel giorno, così la data è giusta anche a cavallo della mezzanotte
+      const l = lunario(new Date(`${g}T12:00:00`));
+      const giorni = Math.floor(Date.parse(g) / 864e5) || 0;
+      buf = await immagineDetto(l, await fotoComeDati(fotoNostra(origineDi(req), "", giorni % 7), 1080, 1920));
     } else if (tipo === "cantina") {
       const c = await cantinaDi(g);
       if (!c) return res.status(404).send("Nessuna cantina");
@@ -43,7 +50,7 @@ export default async function handler(req, res) {
       for (const u of fotoCantina(c, origineDi(req))) if ((foto = await fotoComeDati(u, 1080, storia ? 980 : 640))) break;
       buf = await immagineCantina(c, foto, { storia });
     } else {
-      return res.status(400).send("tipo: copertina, evento, riepilogo, segnala, storia-weekend, cantina");
+      return res.status(400).send("tipo: copertina, evento, riepilogo, segnala, storia-weekend, cantina, detto");
     }
     res.setHeader("Content-Type", "image/jpeg");
     // la stessa data dà sempre la stessa immagine: Vercel la tiene in memoria qualche ora

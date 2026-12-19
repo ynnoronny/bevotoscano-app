@@ -132,6 +132,8 @@ async function piano(g, origine, { solo = null, weekendOggi = false } = {}) {
       testoFacebook: didascaliaCantina(c, { perFacebook: true }),
     });
   }
+  // il detto del giorno esce da solo, nel pomeriggio (secondo cron con ?solo=detto), dopo la storia della cantina
+  if (acceso("SOCIAL_DETTO") && solo && solo.includes("detto")) lavori.push({ tipo: "detto", storia: img({ tipo: "detto" }) });
   if (acceso("SOCIAL_WEEKEND") && vuoi("weekend") && (eVenerdi(g) || weekendOggi)) {
     const ev = await weekend(g);
     if (ev.length) lavori.push({
@@ -149,7 +151,7 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const g = valido(req.query.giorno) ? String(req.query.giorno) : giornoRoma();
   const autorizzato = !!process.env.CRON_SECRET && (req.headers.authorization === `Bearer ${process.env.CRON_SECRET}` || req.query.chiave === process.env.CRON_SECRET);
-  // a mano: ?solo=cantina,weekend,specchio per fare solo alcune cose; ?weekend=1 per il carosello anche se non è venerdì
+  // a mano: ?solo=cantina,weekend,specchio,detto per fare solo alcune cose; ?weekend=1 per il carosello anche se non è venerdì
   const solo = req.query.solo ? String(req.query.solo).split(",") : null;
   const weekendOggi = req.query.weekend === "1";
   const prova = req.query.prova === "1" || !autorizzato || process.env.SOCIAL_ATTIVO !== "1" || !process.env.META_PAGE_TOKEN;
@@ -182,6 +184,8 @@ export default async function handler(req, res) {
     try {
       if (l.tipo === "specchio") {
         Object.assign(esito, await specchioDelGiorno(pagina, ig));
+      } else if (l.tipo === "detto") {
+        esito.storia = await storiaIg(ig, l.storia, null);
       } else if (l.tipo === "cantina") {
         Object.assign(esito, { storia: await storiaIg(ig, l.storia, l.cantina.instagram) });
         if (acceso("SOCIAL_FB")) esito.facebook = await postFb(pagina, [l.post], l.testoFacebook);

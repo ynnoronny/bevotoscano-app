@@ -151,11 +151,28 @@ function segnala(foto) {
       marchio(t, 56, true),
       h("div", { flexGrow: 1 }),
       // al centro della slide
-      h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 32, letterSpacing: 8, color: t.accento }, "IL CALENDARIO LO FACCIAMO INSIEME"),
-      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 100, color: CREMA, textAlign: "center", lineHeight: 1.05, marginTop: 22, justifyContent: "center" }, "Hai un appuntamento col vino da segnalarci?"),
+      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 100, color: CREMA, textAlign: "center", lineHeight: 1.05, justifyContent: "center" }, "Hai un appuntamento col vino da segnalarci?"),
       h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 46, color: t.accento, textAlign: "center", lineHeight: 1.3, marginTop: 28, justifyContent: "center" }, "Scrivici, gli diamo un'occhiata volentieri."),
       h("div", { flexGrow: 1 }),
       piede("Link in bio  ·  Segnala un evento", 36)));
+}
+
+// ---------- il detto del giorno (storia 1080x1920): il proverbio del lunario del sito su una nostra foto ----------
+function detto(l, foto) {
+  const t = tema(l.proverbio.length);
+  const sotto = [l.luna && l.luna.nome, l.lavori && l.lavori.cosa].filter(Boolean).join("  ·  ");
+  return h("div", { width: 1080, height: 1920, flexDirection: "column", alignItems: "center", background: sfondo(t), position: "relative" },
+    foto ? img(foto, { position: "absolute", left: 0, top: 0, width: 1080, height: 1920, objectFit: "cover" }) : null,
+    h("div", { position: "absolute", left: 0, top: 0, width: 1080, height: 1920, background: "linear-gradient(180deg, rgba(20,8,20,0.6) 0%, rgba(46,24,48,0.62) 35%, rgba(46,24,48,0.72) 65%, rgba(46,24,48,0.9) 100%)" }),
+    h("div", { width: 1080, height: 1920, flexDirection: "column", alignItems: "center", padding: "250px 90px 150px", position: "relative" },
+      marchio(t, 62, true),
+      h("div", { flexGrow: 1 }),
+      h("div", { padding: "12px 30px", borderRadius: 50, background: t.accento, color: VIOLA, fontFamily: SANS, fontWeight: 800, fontSize: 30, letterSpacing: 5 }, "IL DETTO DEL GIORNO"),
+      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 44, color: CREMA, marginTop: 26 }, l.data),
+      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: misura(l.proverbio, 112, 78, 70), color: CREMA, textAlign: "center", lineHeight: 1.1, marginTop: 50, justifyContent: "center", textShadow: "0 2px 14px rgba(0,0,0,0.5)" }, `«${l.proverbio}»`),
+      sotto ? h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 34, color: t.accento, marginTop: 50, textAlign: "center", justifyContent: "center" }, sotto) : null,
+      h("div", { flexGrow: 1 }),
+      piede("Link in bio  ·  Il lunario del vino", 36)));
 }
 
 // ---------- la cantina del giorno (storia 1080x1920, o post 1080x1350 per Facebook) ----------
@@ -198,6 +215,7 @@ async function jpeg(albero, W, H) {
 }
 
 export const immagineCopertina = (eventi, g, { storia = false, finale = false } = {}) => jpeg(copertina(eventi, g, storia ? 1920 : 1350, finale), 1080, storia ? 1920 : 1350);
+export const immagineDetto = (l, foto) => jpeg(detto(l, foto), 1080, 1920);
 export const immagineSegnala = (foto) => jpeg(segnala(foto), 1080, 1350);
 export const immagineEvento = (e, i, tot, ig, foto) => jpeg(slideEvento(e, i, tot, ig, foto), 1080, 1350);
 export const immagineCantina = (c, foto, { storia = true } = {}) => jpeg(cantina(c, foto, storia ? 1920 : 1350), 1080, storia ? 1920 : 1350);
