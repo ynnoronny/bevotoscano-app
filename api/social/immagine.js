@@ -7,7 +7,7 @@
 // Senza data vale oggi. Instagram scarica queste immagini da qui quando pubblichiamo.
 import { giornoRoma, valido } from "../../src/social/piano.js";
 import { immagineCopertina, immagineEvento, immagineCantina, fotoComeDati } from "../_social/grafica.js";
-import { weekend, cantinaDi, fotoCantina, origineDi } from "../_social/dati.js";
+import { weekend, cantinaDi, fotoCantina, fotoEvento, origineDi } from "../_social/dati.js";
 
 export default async function handler(req, res) {
   const tipo = String(req.query.tipo || "");
@@ -17,7 +17,12 @@ export default async function handler(req, res) {
     if (tipo === "copertina" || tipo === "storia-weekend") {
       const ev = await weekend(g);
       if (!ev.length) return res.status(404).send("Nessun evento nel weekend");
-      buf = await immagineCopertina(ev, g, { storia: tipo === "storia-weekend" });
+      // una miniatura per evento, tutte insieme
+      const miniature = await Promise.all(ev.slice(0, 7).map(async (e, i) => {
+        for (const u of fotoEvento(e, origineDi(req), i, g)) { const f = await fotoComeDati(u, 220, 220); if (f) return f; }
+        return null;
+      }));
+      buf = await immagineCopertina(ev.map((e, i) => ({ ...e, _foto: miniature[i] || null })), g, { storia: tipo === "storia-weekend" });
     } else if (tipo === "evento") {
       const ev = await weekend(g);
       const n = Number(req.query.n) || 1;

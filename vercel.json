@@ -38,6 +38,10 @@
   },
   "rewrites": [
     {
+      "source": "/cantina-del-giorno",
+      "destination": "/api/cantina-del-giorno"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },
@@ -47,7 +51,7 @@
     },
     {
       "source": "/((?!api/|assets/|icone/|img/|_vercel/).*)",
-      "destination": "/index.html"
+      "destination": "/"
     }
   ],
   "headers": [

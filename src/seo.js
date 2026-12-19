@@ -269,7 +269,17 @@ export function applicaMeta(m, jsonLd) {
 
 // ---------- cantine ----------
 // Ogni cantina ha la sua pagina: bevotoscano.com/cantine/fibbiano
-export const cantinaPercorso = (c) => `cantine/${c.id}`;
+// Le cantine del gestionale (id "r123") prendono il nome nell'indirizzo: /cantine/ceralti.
+// I vecchi indirizzi /cantine/r123 continuano a funzionare (vedi trovaCantina).
+const daDb = (c) => /^r?\d+$/.test(String(c?.id ?? ""));
+export const cantinaPercorso = (c) => `cantine/${daDb(c) && slug(c.nome) ? slug(c.nome) : c.id}`;
+// La cantina di un indirizzo: per id ("fibbiano", "r1198", anche "1198") o per nome ("ceralti").
+export function trovaCantina(elenco, pezzo) {
+  const p = String(pezzo || "").toLowerCase();
+  if (!p) return null;
+  return elenco.find((c) => String(c.id) === p || String(c.id) === `r${p}`)
+    || elenco.find((c) => daDb(c) && slug(c.nome) === p) || null;
+}
 
 export function cantinaMeta(c) {
   const vino = c.vinoPiuToscano ? ` Il suo vino più toscano: ${c.vinoPiuToscano}.` : "";

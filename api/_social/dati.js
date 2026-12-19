@@ -31,3 +31,15 @@ export function fotoCantina(c, origine) {
 }
 
 export const origineDi = (req) => `https://${req.headers["x-forwarded-host"] || req.headers.host}`;
+
+// La foto di un evento: la sua, o l'anteprima della pagina dell'evento o dell'organizzatore, o un paesaggio nostro
+// Le foto nostre per gli eventi senza foto: 7 diverse, così nella stessa settimana non si ripetono
+const FOTO_NOSTRE = 7;
+export function fotoEvento(e, origine, i = 0, g = "") {
+  const settimana = Math.floor(Date.parse(g || "2026-01-01") / (7 * 864e5)) || 0;
+  const nostra = `${origine}/img/social/${((i + settimana) % FOTO_NOSTRE) + 1}.jpg`;
+  const sito = (u) => { try { return new URL(u).origin; } catch { return null; } };
+  const q = (s) => `${origine}/api/foto-cantina?${new URLSearchParams({ sito: s, nome: e.org_nome || "", comune: e.comune || "" })}`;
+  return [e.immagine, ...[e.link, e.fonte_url].map(sito).filter(Boolean).map(q), nostra]
+    .filter((u, i, l) => u && l.indexOf(u) === i);
+}

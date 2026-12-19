@@ -9,6 +9,10 @@ import { nomePulito, descrizioneVera } from "../racconto.js";
 import { conProvincia } from "../province.js";
 import { prezzoEv } from "../eventi/shared.js";
 import { chiaveNome } from "../fasce.js";
+import { provinciaDi } from "../province.js";
+import { zonaDi } from "../zone.js";
+import { centroComune } from "../comuni.js";
+import { cantinaPercorso } from "../seo.js";
 
 export const SITO_BREVE = "bevotoscano.com";
 const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
@@ -101,7 +105,7 @@ export function cantineDaRaccontare(attori = []) {
     if (scritta) { if (ig && !scritta.instagram) note.set(scritta.nome.toLowerCase(), { ...scritta, instagram: ig }); continue; }
     if (!PRODUTTORI.has(a.tipo) || a.produce === false || a.qualifica !== "confermata") continue;
     if (!descrizioneVera(a.descrizione, a.nome)) continue;
-    dalDb.push({ id: `r${a.id}`, db: true, nome: nomePulito(a.nome), comune: a.comune, descrizione: a.descrizione.trim(), sito: a.sito || null, foto: a.foto || null, instagram: ig });
+    dalDb.push({ id: `r${a.id}`, db: true, nome: nomePulito(a.nome), comune: a.comune, zona: zonaDi(a.lat != null ? [a.lat, a.lng] : centroComune(a.comune)), descrizione: a.descrizione.trim(), sito: a.sito || null, foto: a.foto || null, instagram: ig });
   }
   return [...note.values(), ...dalDb];
 }
@@ -134,15 +138,22 @@ export function didascaliaWeekend(eventi, g, { perFacebook = false } = {}) {
   const righe = eventi.map((e) => `• ${quandoBreve(e, g)} · ${e.titolo}${e.comune ? `, ${conProvincia(e.comune)}` : ""}${e._ig ? ` @${e._ig}` : ""}`);
   const dove = perFacebook
     ? `Orari, prezzi e come arrivarci, anche senza auto 👉 https://${SITO_BREVE}/eventi/weekend`
-    : `Orari, prezzi e come arrivarci, anche senza auto: link in bio 👉 ${SITO_BREVE}/eventi/weekend`;
+    : "Orari, prezzi e come arrivarci, anche senza auto: link in bio 👉 Eventi del weekend";
   return [`Questo weekend in Toscana, ${etichettaWeekend(w)} 🍷`, righe.join("\n"), dove, perFacebook ? "" : HASHTAG].filter(Boolean).join("\n\n");
 }
 export function didascaliaCantina(c, { perFacebook = false } = {}) {
-  const url = `${SITO_BREVE}/cantine/${c.id}`;
+  const url = `${SITO_BREVE}/${cantinaPercorso(c)}`;
   return [
     `La cantina del giorno: ${c.nome}${c.comune ? `, ${conProvincia(c.comune)}` : ""} 🍇${c.instagram ? ` @${c.instagram}` : ""}`,
     c.descrizione || "",
-    perFacebook ? `Scopri la cantina e i suoi eventi 👉 https://${url}` : `La scheda è su ${url}`,
+    perFacebook ? `Scopri la cantina e i suoi eventi 👉 https://${url}` : "La scheda completa: link in bio 👉 La cantina del giorno",
     perFacebook ? "" : HASHTAG,
   ].filter(Boolean).join("\n\n");
+}
+
+// "Bolgheri · Castagneto Carducci (Livorno)": la zona del vino, se la sappiamo, e la provincia per esteso
+export function doveCantina(c) {
+  const prov = provinciaDi(c.comune) || c.provincia;
+  const luogo = c.comune ? `${c.comune}${prov && prov !== c.comune ? ` (${prov})` : ""}` : "";
+  return [c.zona, luogo].filter(Boolean).join(" · ");
 }
