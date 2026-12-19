@@ -148,7 +148,7 @@ async function piano(g, origine, { solo = null, weekendOggi = false } = {}) {
     const m = oroscopoDaPubblicare(g);
     if (m) lavori.push({
       tipo: "oroscopo", edizione: m.edizione,
-      slide: Array.from({ length: 8 }, (_, n) => ({ url: img({ tipo: "oroscopo", n: String(n) }) })),
+      slide: Array.from({ length: 14 }, (_, n) => ({ url: img({ tipo: "oroscopo", n: String(n) }) })),
       didascalia: didascaliaOroscopo(m), testoFacebook: didascaliaOroscopo(m, { perFacebook: true }),
     });
   }
@@ -201,7 +201,16 @@ export default async function handler(req, res) {
       } else if (l.tipo === "oroscopo") {
         if (await giaUscito(ig, `L'oroscopo del vino · ${l.edizione}`)) esito.gia = true;
         else {
-          esito.carosello = await caroselloIg(ig, l.slide, l.didascalia);
+          // un segno per slide: 14 immagini. Se Instagram ne accetta solo 10, due caroselli
+          // (copertina + Ariete…Vergine, poi copertina + Bilancia…Pesci + chiusura)
+          try { esito.carosello = await caroselloIg(ig, l.slide, l.didascalia); }
+          catch (e) {
+            esito.notaCarosello = e.message;
+            esito.carosello = [
+              await caroselloIg(ig, [l.slide[0], ...l.slide.slice(1, 7)], `${l.didascalia.split("\n\n")[0]}\n\nPrima parte: dall'Ariete alla Vergine.`),
+              await caroselloIg(ig, [l.slide[0], ...l.slide.slice(7)], l.didascalia.replace("\n\n", "\n\nSeconda parte: dalla Bilancia ai Pesci.\n\n")),
+            ];
+          }
           if (acceso("SOCIAL_FB")) esito.facebook = await postFb(pagina, l.slide.map((x) => x.url), l.testoFacebook);
         }
       } else if (l.tipo === "detto") {

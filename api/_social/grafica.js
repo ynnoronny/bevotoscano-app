@@ -141,7 +141,7 @@ function riepilogo(eventi, g) {
     piede("Link in bio  ·  Eventi del weekend", 32));
 }
 
-// La slide di chiusura: una foto a tutto schermo e l'invito a segnalare un evento
+// La slide di chiusura: una foto a tutto schermo e una domanda, asciutta
 function segnala(foto) {
   const t = tema(0);
   return h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", background: sfondo(t), position: "relative" },
@@ -150,11 +150,10 @@ function segnala(foto) {
     h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", padding: "64px 90px 64px", position: "relative" },
       marchio(t, 56, true),
       h("div", { flexGrow: 1 }),
-      // al centro della slide
       h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 116, color: CREMA, textAlign: "center", lineHeight: 1.05, justifyContent: "center" }, "Hai un evento da segnalarci?"),
-      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 46, color: t.accento, textAlign: "center", lineHeight: 1.3, marginTop: 28, justifyContent: "center" }, "Mandacelo dal sito."),
+      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 50, color: t.accento, textAlign: "center", marginTop: 28, justifyContent: "center" }, "Scrivici in DM."),
       h("div", { flexGrow: 1 }),
-      piede("Link in bio  ·  Segnala", 36)));
+      h("div", { height: 90 })));
 }
 
 // ---------- l'oroscopo del vino (carosello 1080x1350, al cambio di segno del Sole) ----------
@@ -173,27 +172,41 @@ function oroscopoCopertina(mese, foto) {
       h("div", { padding: "12px 30px", borderRadius: 50, background: t.accento, color: VIOLA, fontFamily: SANS, fontWeight: 800, fontSize: 30, letterSpacing: 5 }, "L'OROSCOPO DEL VINO"),
       h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 112, color: CREMA, textAlign: "center", lineHeight: 1.05, marginTop: 34, justifyContent: "center" }, mese.edizione),
       h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 50, color: t.accento, marginTop: 18 }, `dal ${dataO(mese.dal)} al ${dataO(mese.al)}`),
-      h("div", { fontFamily: SANS, fontSize: 34, color: "rgba(245,240,232,0.9)", textAlign: "center", lineHeight: 1.45, marginTop: 44, justifyContent: "center" }, "Ogni segno col suo vitigno toscano, e un bicchiere per il mese."),
+      h("div", { fontFamily: SANS, fontSize: 34, color: "rgba(245,240,232,0.9)", textAlign: "center", lineHeight: 1.45, marginTop: 44, justifyContent: "center" }, "Ogni segno col suo vitigno toscano."),
       h("div", { flexGrow: 1 }),
       piede("Scorri e trova il tuo segno", 36)));
 }
 
-const metaSegno = (s, x, i) => h("div", { flex: 1, width: 1080, flexDirection: "column", justifyContent: "center", padding: "0 80px", background: s.gradient, position: "relative" },
-  h("div", { position: "absolute", left: 0, top: 0, width: 1080, height: "100%", background: "rgba(30,12,30,0.35)" }),
-  h("div", { flexDirection: "column", position: "relative" },
-    h("div", { alignItems: "flex-end", justifyContent: "space-between" },
-      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 84, color: CREMA, lineHeight: 1 }, s.segno),
-      h("div", { padding: "10px 26px", borderRadius: 50, background: CREMA, color: VIOLA, fontFamily: SANS, fontWeight: 800, fontSize: 28 }, s.vitigno)),
-    h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 26, color: "rgba(245,240,232,0.75)", marginTop: 8, letterSpacing: 2 }, periodoSegno(s).toUpperCase()),
-    h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 44, color: "#FFE3B0", marginTop: 20, lineHeight: 1.15 }, x.titolo),
-    h("div", { fontFamily: SANS, fontSize: 31, color: CREMA, marginTop: 14, lineHeight: 1.4 }, x.testo),
-    h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 28, color: "#FFE3B0", marginTop: 18, lineHeight: 1.35 }, `Nel bicchiere: ${x.vino.charAt(0).toLowerCase()}${x.vino.slice(1)}`)));
+const rapportoSegno = (r, etichetta, SEGNI) => {
+  const x = r && SEGNI.find((y) => y.id === r.segno);
+  if (!x) return null;
+  return h("div", { flex: 1, flexDirection: "column", padding: "22px 26px", borderRadius: 26, background: "rgba(20,8,20,0.38)" },
+    h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 21, letterSpacing: 3, color: "#FFE3B0" }, etichetta),
+    h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 38, color: CREMA, marginTop: 6, lineHeight: 1.1 }, x.segno),
+    h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 30, color: "#FFE3B0", marginTop: 2, lineHeight: 1.15 }, r.nome),
+    h("div", { fontFamily: SANS, fontSize: 24, color: CREMA, marginTop: 10, lineHeight: 1.38 }, r.testo));
+};
 
-function oroscopoCoppia(coppia, mese) {
-  return h("div", { width: 1080, height: 1350, flexDirection: "column", background: VIOLA },
-    metaSegno(coppia[0], mese.testi[coppia[0].id], 0),
-    h("div", { height: 6, width: 1080, background: "rgba(245,240,232,0.35)" }),
-    metaSegno(coppia[1], mese.testi[coppia[1].id], 1));
+function oroscopoSegno(s, mese, SEGNI) {
+  const x = mese.testi[s.id] || {};
+  return h("div", { width: 1080, height: 1350, flexDirection: "column", background: s.gradient, position: "relative" },
+    h("div", { position: "absolute", left: 0, top: 0, width: 1080, height: 1350, background: "linear-gradient(180deg, rgba(30,12,30,0.25) 0%, rgba(30,12,30,0.45) 100%)" }),
+    h("div", { width: 1080, height: 1350, flexDirection: "column", padding: "64px 80px 60px", position: "relative" },
+      h("div", { justifyContent: "space-between", alignItems: "center" },
+        h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 24, letterSpacing: 4, color: "rgba(245,240,232,0.85)" }, `L'OROSCOPO DEL VINO  ·  ${mese.edizione.toUpperCase()}`),
+        h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 30, color: CREMA }, "Bevotoscano")),
+      h("div", { flexGrow: 1 }),
+      h("div", { alignItems: "flex-end", justifyContent: "space-between" },
+        h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 124, color: CREMA, lineHeight: 1 }, s.segno),
+        h("div", { padding: "12px 30px", borderRadius: 50, background: CREMA, color: VIOLA, fontFamily: SANS, fontWeight: 800, fontSize: 32, marginBottom: 12 }, s.vitigno)),
+      h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 28, color: "rgba(245,240,232,0.8)", marginTop: 8, letterSpacing: 2 }, periodoSegno(s).toUpperCase()),
+      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 56, color: "#FFE3B0", marginTop: 30, lineHeight: 1.12 }, x.titolo || ""),
+      h("div", { fontFamily: SANS, fontSize: 36, color: CREMA, marginTop: 18, lineHeight: 1.42 }, x.testo || ""),
+      x.vino ? h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 31, color: "#FFE3B0", marginTop: 22, lineHeight: 1.35 }, `Nel bicchiere: ${x.vino.charAt(0).toLowerCase()}${x.vino.slice(1)}`) : null,
+      h("div", { flexGrow: 1 }),
+      h("div", { gap: 22, marginTop: 30 },
+        rapportoSegno(x.affine, "TI VA A GENIO", SEGNI),
+        rapportoSegno(x.antagonista, "TI FA GIRARE LE SCATOLE", SEGNI))));
 }
 
 function oroscopoChiusura(foto) {
@@ -205,7 +218,7 @@ function oroscopoChiusura(foto) {
       marchio(t, 56, true),
       h("div", { flexGrow: 1 }),
       h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 96, color: CREMA, textAlign: "center", lineHeight: 1.08, justifyContent: "center" }, "Con chi lo bevi questo mese?"),
-      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 46, color: t.accento, textAlign: "center", lineHeight: 1.3, marginTop: 28, justifyContent: "center" }, "Sul sito trovi il segno che ti va a genio e quello che ti fa girare le scatole."),
+      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 46, color: t.accento, textAlign: "center", lineHeight: 1.3, marginTop: 28, justifyContent: "center" }, "Tutti i segni anche sul sito."),
       h("div", { flexGrow: 1 }),
       piede("Link in bio  ·  Gioca  ·  Oroscopo", 36)));
 }
@@ -269,7 +282,7 @@ async function jpeg(albero, W, H) {
 
 export const immagineCopertina = (eventi, g, { storia = false, finale = false } = {}) => jpeg(copertina(eventi, g, storia ? 1920 : 1350, finale), 1080, storia ? 1920 : 1350);
 export const immagineOroscopoCopertina = (mese, foto) => jpeg(oroscopoCopertina(mese, foto), 1080, 1350);
-export const immagineOroscopoCoppia = (coppia, mese) => jpeg(oroscopoCoppia(coppia, mese), 1080, 1350);
+export const immagineOroscopoSegno = (segno, mese, SEGNI) => jpeg(oroscopoSegno(segno, mese, SEGNI), 1080, 1350);
 export const immagineOroscopoChiusura = (foto) => jpeg(oroscopoChiusura(foto), 1080, 1350);
 export const immagineDetto = (l, foto, piedeTesto) => jpeg(detto(l, foto, piedeTesto), 1080, 1920);
 export const immagineSegnala = (foto) => jpeg(segnala(foto), 1080, 1350);
