@@ -28,7 +28,9 @@ export default async function handler(req, res) {
       const n = Number(req.query.n) || 1;
       const e = ev[n - 1];
       if (!e) return res.status(404).send("Evento non trovato");
-      buf = await immagineEvento(e, n, ev.length, e._ig);
+      let foto = null;
+      for (const u of fotoEvento(e, origineDi(req), n - 1, g)) if ((foto = await fotoComeDati(u, 1080, 470))) break;
+      buf = await immagineEvento(e, n, ev.length, e._ig, foto);
     } else if (tipo === "cantina") {
       const c = await cantinaDi(g);
       if (!c) return res.status(404).send("Nessuna cantina");

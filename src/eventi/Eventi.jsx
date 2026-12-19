@@ -13,7 +13,7 @@ import Link from "../Link.jsx";
 import AggiungiCalendario, { indicazioniUrl } from "./Calendario.jsx";
 import { conProvincia } from "../province.js";
 import { articolo } from "../blog.js";
-import { eventoPercorso, idDaPercorso, eventoMeta, eventoJsonLd, briciole, applicaMeta } from "../seo.js";
+import { eventoPercorso, trovaEvento, eventoMeta, eventoJsonLd, briciole, applicaMeta } from "../seo.js";
 const POS_KEY = "bevotoscano-posizione";
 
 const QUANDO = [
@@ -79,7 +79,7 @@ export default function Eventi({ apri: sub }) {
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
 
   if (apri) {
-    const e = eventi && eventi.find((x) => String(x.id) === idDaPercorso(apri));
+    const e = trovaEvento(eventi, apri);
     if (!eventi) return <p className="muted">Carico…</p>;
     if (!e) return <><p className="muted">Evento non trovato o già passato.</p><button className="link" onClick={() => go("eventi")}>← Tutti gli eventi</button></>;
     return <Dettaglio e={conDistanze(e, centro)} centro={centro} />;
@@ -223,7 +223,7 @@ function Dettaglio({ e, centro }) {
   // Titolo, anteprima e dati strutturati (schema.org/Event) per Google.
   useEffect(() => {
     applicaMeta(eventoMeta(e), [eventoJsonLd(e), briciole([["Eventi", "eventi"], [e.titolo, eventoPercorso(e)]])]);
-    if (idDaPercorso(window.location.pathname.split("/")[2]) && !window.location.pathname.endsWith(eventoPercorso(e))) {
+    if (window.location.pathname.startsWith("/eventi/") && window.location.pathname !== `/${eventoPercorso(e)}`) {
       window.history.replaceState(null, "", `/${eventoPercorso(e)}`);
     }
     return () => applicaMeta(null);

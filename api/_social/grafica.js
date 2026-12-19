@@ -77,27 +77,34 @@ function copertina(eventi, g, H) {
     storia ? piede("Link in bio  ·  Eventi del weekend", 38) : piede("Scorri per i dettagli  »"));
 }
 
-function slideEvento(e, i, tot, ig) {
+function slideEvento(e, i, tot, ig, foto = null) {
   const t = tema(e.id);
   const d = dataSlide(e);
   const pillole = [prezzoBreve(e)].filter(Boolean);
-  return h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", background: sfondo(t), padding: "64px 80px 60px" },
-    h("div", { width: "100%", justifyContent: "space-between", alignItems: "center" },
-      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 46, color: CREMA }, "Bevotoscano"),
-      h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 30, color: t.accento }, `${i} / ${tot}`)),
-    // la data come un foglio di calendario
-    h("div", { flexDirection: "column", alignItems: "center", width: 380, marginTop: 50, borderRadius: 32, background: "rgba(245,240,232,0.95)", overflow: "hidden" },
-      h("div", { width: "100%", justifyContent: "center", padding: "16px 0", background: t.fondo[1], color: CREMA, fontFamily: SANS, fontWeight: 800, fontSize: 32, letterSpacing: 6 }, d.sopra.toUpperCase()),
-      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: d.numero.length > 5 ? 76 : d.numero.length > 2 ? 110 : 150, color: VIOLA, lineHeight: 1.05, marginTop: 6 }, d.numero),
-      h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 48, color: VINO, marginBottom: 18 }, d.sotto)),
-    d.ora ? h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 36, color: t.accento, marginTop: 26 }, d.ora) : null,
-    h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: misura(e.titolo, 96, 62, 90), color: CREMA, textAlign: "center", lineHeight: 1.05, marginTop: 34, justifyContent: "center" }, taglia(e.titolo, 110)),
-    h("div", { fontFamily: SANS, fontSize: 36, color: "rgba(245,240,232,0.9)", textAlign: "center", marginTop: 26, justifyContent: "center" }, taglia(luogoEvento(e), 80)),
-    e.vini ? h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 40, color: t.accento, textAlign: "center", marginTop: 18, justifyContent: "center" }, taglia(`Nel bicchiere: ${e.vini}`, 80)) : null,
-    pillole.length ? h("div", { gap: 18, marginTop: 30 }, pillole.map((p) => pillola(p, { chiara: p !== "Gratis", verde: p === "Gratis" }))) : null,
-    h("div", { flexGrow: 1 }),
-    ig ? h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 32, color: t.accento, marginBottom: 18 }, `@${ig}`) : null,
-    piede(`${SITO_BREVE}/eventi/${e.id}`, 34));
+  const testa = h("div", { width: "100%", justifyContent: "space-between", alignItems: "center", textShadow: foto ? "0 2px 10px rgba(0,0,0,0.6)" : "none" },
+    h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 46, color: CREMA }, "Bevotoscano"),
+    h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 30, color: foto ? CREMA : t.accento }, `${i} / ${tot}`));
+  return h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", background: sfondo(t) },
+    // la foto dell'evento in alto, che sfuma nel fondo, con il marchio sopra
+    foto ? h("div", { width: 1080, height: 470, position: "relative", flexShrink: 0 },
+      img(foto, { width: 1080, height: 470, objectFit: "cover" }),
+      h("div", { position: "absolute", left: 0, top: 0, width: 1080, height: 470, background: `linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.1) 30%, rgba(0,0,0,0) 55%, ${t.fondo[0]} 100%)` }),
+      h("div", { position: "absolute", left: 80, top: 56, width: 920 }, testa)) : null,
+    h("div", { width: "100%", flexDirection: "column", alignItems: "center", padding: foto ? "0 80px 60px" : "56px 80px 60px", flexGrow: 1, position: "relative" },
+      foto ? null : testa,
+      // la data come un foglio di calendario (a cavallo della foto, se c'è)
+      h("div", { flexDirection: "column", alignItems: "center", width: foto ? 300 : 380, marginTop: foto ? -170 : 50, borderRadius: 32, background: "rgba(245,240,232,0.97)", overflow: "hidden", boxShadow: "0 10px 30px rgba(0,0,0,0.35)" },
+        h("div", { width: "100%", justifyContent: "center", padding: "14px 0", background: t.fondo[1], color: CREMA, fontFamily: SANS, fontWeight: 800, fontSize: 28, letterSpacing: 6 }, d.sopra.toUpperCase()),
+        h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: d.numero.length > 5 ? 64 : d.numero.length > 2 ? 90 : foto ? 120 : 150, color: VIOLA, lineHeight: 1.05, marginTop: 4 }, d.numero),
+        h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 42, color: VINO, marginBottom: 14 }, d.sotto)),
+      d.ora ? h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 34, color: t.accento, marginTop: 22 }, d.ora) : null,
+      h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: misura(e.titolo, foto ? 84 : 96, 58, 90), color: CREMA, textAlign: "center", lineHeight: 1.05, marginTop: 26, justifyContent: "center" }, taglia(e.titolo, 110)),
+      h("div", { fontFamily: SANS, fontSize: 34, color: "rgba(245,240,232,0.9)", textAlign: "center", marginTop: 22, justifyContent: "center" }, taglia(luogoEvento(e), 80)),
+      e.vini ? h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 38, color: t.accento, textAlign: "center", marginTop: 16, justifyContent: "center" }, taglia(`Nel bicchiere: ${e.vini}`, 80)) : null,
+      pillole.length ? h("div", { gap: 18, marginTop: 24 }, pillole.map((p) => pillola(p, { chiara: p !== "Gratis", verde: p === "Gratis" }))) : null,
+      h("div", { flexGrow: 1 }),
+      ig ? h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 32, color: t.accento, marginBottom: 18 }, `@${ig}`) : null,
+      piede("Link in bio  ·  Eventi del weekend", 34)));
 }
 
 // ---------- la cantina del giorno (storia 1080x1920, o post 1080x1350 per Facebook) ----------
@@ -140,5 +147,5 @@ async function jpeg(albero, W, H) {
 }
 
 export const immagineCopertina = (eventi, g, { storia = false } = {}) => jpeg(copertina(eventi, g, storia ? 1920 : 1350), 1080, storia ? 1920 : 1350);
-export const immagineEvento = (e, i, tot, ig) => jpeg(slideEvento(e, i, tot, ig), 1080, 1350);
+export const immagineEvento = (e, i, tot, ig, foto) => jpeg(slideEvento(e, i, tot, ig, foto), 1080, 1350);
 export const immagineCantina = (c, foto, { storia = true } = {}) => jpeg(cantina(c, foto, storia ? 1920 : 1350), 1080, storia ? 1920 : 1350);

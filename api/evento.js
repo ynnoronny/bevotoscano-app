@@ -1,8 +1,8 @@
-// La scheda di un evento (bevotoscano.com/eventi/12-titolo), preparata al volo:
+// La scheda di un evento (bevotoscano.com/eventi/titolo-dell-evento), preparata al volo:
 // titolo, descrizione, anteprima per WhatsApp/Facebook e dati strutturati schema.org/Event
 // sono già nell'HTML, quindi Google li legge subito. Poi parte l'app come sempre.
 import { leggiEventi } from "../scripts/eventi-db.mjs";
-import { eventoMeta, eventoJsonLd, briciole, eventoCorpo, headHtml, inserisci, idDaPercorso, eventoPercorso, metaPercorso } from "../src/seo.js";
+import { eventoMeta, eventoJsonLd, briciole, eventoCorpo, headHtml, inserisci, trovaEvento, eventoPercorso, metaPercorso, FILTRI_EVENTI } from "../src/seo.js";
 
 async function modello(req) {
   const host = req.headers["x-forwarded-host"] || req.headers.host;
@@ -14,7 +14,6 @@ async function modello(req) {
 
 export default async function handler(req, res) {
   const pezzo = String(req.query.id || "");
-  const id = idDaPercorso(pezzo);
   let html;
   try {
     html = await modello(req);
@@ -26,14 +25,14 @@ export default async function handler(req, res) {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
 
   // /eventi/weekend, /eventi/senza-auto…: è la pagina eventi con un filtro
-  if (!id) {
+  if (FILTRI_EVENTI.includes(pezzo)) {
     res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
     return res.status(200).send(inserisci(html, headHtml(metaPercorso(`eventi/${pezzo}`)), null));
   }
 
   let e = null;
   try {
-    [e] = await leggiEventi(`&id=eq.${id}`);
+    e = trovaEvento(await leggiEventi(), pezzo);
   } catch {
     // database lento: l'app caricherà l'evento da sola
     res.setHeader("Cache-Control", "no-store");
