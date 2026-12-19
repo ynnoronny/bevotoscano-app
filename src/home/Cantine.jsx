@@ -13,7 +13,7 @@ import { zonaDi, contaZone } from "../zone.js";
 import { Filtri, Riga, Interruttore, Scelta, SceltaProvincia } from "./Filtri.jsx";
 import { DIMENSIONI, DIMENSIONE_DEFAULT, dimensioneDi, volumi } from "../fasce.js";
 import { nomePulito, descrizioneVera, cosaFa, racconto } from "../racconto.js";
-import { cantinaPercorso, cantinaMeta, cantinaJsonLd, briciole, applicaMeta, eventoPercorso } from "../seo.js";
+import { cantinaPercorso, trovaCantina, cantinaMeta, cantinaJsonLd, briciole, applicaMeta, eventoPercorso } from "../seo.js";
 
 const SIGLA = { Pisa: "PI", Firenze: "FI", Siena: "SI", Livorno: "LI", Lucca: "LU", Arezzo: "AR", Grosseto: "GR", Pistoia: "PT", Prato: "PO", "Massa-Carrara": "MS" };
 export const dove = (c) => [`${c.comune || ""}${c.provincia ? ` (${SIGLA[c.provincia] || c.provincia})` : ""}`, c.zona].filter(Boolean).join(" · ");
@@ -119,7 +119,7 @@ function Segni({ c }) {
 export default function Cantine({ apri, enoteche }) {
   const luoghi = useLuoghi();
   if (!enoteche && apri) {
-    const scheda = [...luoghi.cantine, ...luoghi.enoteche].find((c) => c.id === apri);
+    const scheda = trovaCantina([...luoghi.cantine, ...luoghi.enoteche], apri);
     if (scheda) return <Scheda c={scheda} tutte={luoghi.cantine} />;
     if (!luoghi.pronto) return <p className="muted">Carico…</p>;
     return <div className="feed"><p className="feed-vuoto">Questa cantina non è (ancora) tra quelle che mostriamo. <Link className="link" to="cantine">← Tutte le cantine</Link></p></div>;

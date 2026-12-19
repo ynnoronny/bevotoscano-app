@@ -2,6 +2,7 @@ import { modelliMail, posta, segnaAvviso } from "./api.js";
 import { testoInHtml, FIRMA_TESTO, compila, saluto, primaEmail, SEGNAPOSTO } from "./firma.js";
 import { fmtData } from "./shared.js";
 import { eventoPercorso, cantinaPercorso } from "../seo.js";
+import { nomePulito } from "../racconto.js";
 
 // Le mail che partono da info@ quando pubblichi una cantina o un evento ("ti abbiamo aggiunto…").
 // Il testo sta nei modelli (Produttori > Modelli mail); ognuno ha l'interruttore "parte da sola".
@@ -23,7 +24,7 @@ const TIPI = {
   cantina: {
     chiave: "cantina_aggiunta", tabella: "scanner_attori", cosa: (n) => (n === 1 ? "la cantina" : `le ${n} cantine`),
     email: (a) => primaEmail(a.email),
-    valori: (a) => ({ saluto: "Buongiorno", nome: a.nome, link: `bevotoscano.com/${cantinaPercorso(a)}` }),
+    valori: (a) => ({ saluto: "Buongiorno", nome: a.nome, link: `bevotoscano.com/${cantinaPercorso({ id: a.id, nome: nomePulito(a.nome) })}` }),
   },
   evento: {
     chiave: "evento_pubblicato", tabella: "eventi", cosa: (n) => (n === 1 ? "l'organizzatore" : `${n} organizzatori`),

@@ -4,7 +4,8 @@
 import { readFileSync } from "node:fs";
 import satori from "satori";
 import sharp from "sharp";
-import { dataSlide, luogoEvento, prezzoBreve, quandoBreve, etichettaWeekend, weekendDi, SITO_BREVE } from "../../src/social/piano.js";
+import { dataSlide, luogoEvento, prezzoBreve, quandoBreve, etichettaWeekend, weekendDi, doveCantina, SITO_BREVE } from "../../src/social/piano.js";
+import { cantinaPercorso } from "../../src/seo.js";
 import { conProvincia } from "../../src/province.js";
 
 const font = (f) => readFileSync(new URL(`../_fonts/${f}`, import.meta.url));
@@ -54,18 +55,23 @@ function copertina(eventi, g, H) {
   const t = tema(3);
   const storia = H > 1500;
   const elenco = eventi.slice(0, storia ? 7 : 5);
-  return h("div", { width: 1080, height: H, flexDirection: "column", alignItems: "center", background: sfondo(t), padding: storia ? "150px 80px 130px" : "80px 80px 70px" },
+  return h("div", { width: 1080, height: H, flexDirection: "column", alignItems: "center", background: sfondo(t), padding: storia ? "240px 70px 150px" : "70px 70px 60px" },
     marchio(t),
-    h("div", { flexDirection: "column", alignItems: "center", marginTop: storia ? 120 : 60 },
+    h("div", { flexDirection: "column", alignItems: "center", marginTop: storia ? 90 : 50 },
       h("div", { fontFamily: SANS, fontWeight: 800, fontSize: 34, letterSpacing: 8, color: t.accento }, "EVENTI DEL VINO IN TOSCANA"),
       h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 120, color: CREMA, marginTop: 10, lineHeight: 1, whiteSpace: "nowrap" }, "Questo weekend"),
       h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 62, color: t.accento, marginTop: 18 }, etichettaWeekend(weekendDi(g)))),
-    h("div", { flexDirection: "column", width: "100%", marginTop: storia ? 90 : 50, gap: storia ? 26 : 20 },
-      elenco.map((e) => h("div", { alignItems: "center", gap: 24, padding: "18px 28px", borderRadius: 26, background: "rgba(245,240,232,0.10)" },
-        h("div", { flexShrink: 0, width: 150, fontFamily: SANS, fontWeight: 800, fontSize: 30, color: t.accento }, quandoBreve(e, g)),
-        h("div", { flexDirection: "column", flexGrow: 1, flexShrink: 1 },
-          h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 40, color: CREMA, lineHeight: 1.1 }, taglia(e.titolo, storia ? 95 : 70)),
-          e.comune ? h("div", { fontFamily: SANS, fontSize: 28, color: "rgba(245,240,232,0.8)", marginTop: 4 }, conProvincia(e.comune)) : null))),
+    h("div", { flexDirection: "column", width: "100%", marginTop: storia ? 80 : 44, gap: storia ? 30 : 18 },
+      elenco.map((e) => {
+        const d = dataSlide(e);
+        const lato = storia ? 150 : 120;
+        return h("div", { alignItems: "center", gap: 30, padding: storia ? "20px 30px 20px 20px" : "16px 26px 16px 16px", borderRadius: 30, background: "rgba(245,240,232,0.10)" },
+          e._foto ? img(e._foto, { width: lato, height: lato, borderRadius: 22, objectFit: "cover", flexShrink: 0 }) : null,
+          h("div", { flexDirection: "column", flexGrow: 1, flexShrink: 1 },
+            h("div", { fontFamily: SANS, fontWeight: 800, fontSize: storia ? 26 : 24, letterSpacing: 3, color: t.accento }, `${d.sopra} ${d.numero} ${d.sotto}`.toUpperCase() + (d.ora ? `  ·  ${d.ora.toUpperCase()}` : "")),
+            h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: storia ? 40 : 36, color: CREMA, lineHeight: 1.12, marginTop: 6 }, taglia(e.titolo, storia ? 95 : 70)),
+            e.comune ? h("div", { fontFamily: SANS, fontSize: storia ? 28 : 26, color: "rgba(245,240,232,0.8)", marginTop: 6 }, conProvincia(e.comune)) : null));
+      }),
       eventi.length > elenco.length ? h("div", { justifyContent: "center", fontFamily: SANS, fontWeight: 600, fontSize: 30, color: t.accento }, `e altri ${eventi.length - elenco.length}`) : null),
     h("div", { flexGrow: 1 }),
     storia ? piede(`${SITO_BREVE}/eventi/weekend`, 40) : piede("Scorri per i dettagli  »"));
@@ -105,16 +111,16 @@ function cantina(c, foto, H) {
       foto ? img(foto, { width: 1080, height: altoFoto, objectFit: "cover" }) : null,
       // sfumatura in basso, così la foto si unisce al fondo
       h("div", { position: "absolute", left: 0, top: 0, width: 1080, height: altoFoto, background: `linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.25) 22%, rgba(0,0,0,0) 40%, rgba(0,0,0,0) 60%, ${t.fondo[1]} 100%)` }),
-      h("div", { position: "absolute", top: storia ? 130 : 50, left: 0, width: 1080, justifyContent: "center" }, marchio(t, storia ? 62 : 52, true))),
+      h("div", { position: "absolute", top: storia ? 230 : 50, left: 0, width: 1080, justifyContent: "center" }, marchio(t, storia ? 62 : 52, true))),
     h("div", { flexDirection: "column", alignItems: "center", padding: storia ? "10px 90px 0" : "0 80px", marginTop: 10 },
       h("div", { padding: "12px 30px", borderRadius: 50, background: t.accento, color: VIOLA, fontFamily: SANS, fontWeight: 800, fontSize: 30, letterSpacing: 5 }, "LA CANTINA DEL GIORNO"),
       h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: misura(c.nome, storia ? 110 : 96, 70, 40), color: CREMA, textAlign: "center", lineHeight: 1.05, marginTop: 30, justifyContent: "center" }, c.nome),
-      c.comune ? h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: 48, color: t.accento, marginTop: 14 }, conProvincia(c.comune)) : null,
+      doveCantina(c) ? h("div", { fontFamily: SERIF, fontStyle: "italic", fontWeight: 500, fontSize: doveCantina(c).length > 34 ? 42 : 48, color: t.accento, marginTop: 14, textAlign: "center", justifyContent: "center" }, doveCantina(c)) : null,
       c.descrizione ? h("div", { fontFamily: SANS, fontSize: storia ? 38 : 34, color: "rgba(245,240,232,0.92)", textAlign: "center", lineHeight: 1.4, marginTop: 30, justifyContent: "center" }, taglia(c.descrizione, storia ? 200 : 150)) : null),
     h("div", { flexGrow: 1 }),
     h("div", { flexDirection: "column", alignItems: "center", padding: storia ? "0 0 150px" : "0 0 56px", gap: 18 },
       c.instagram ? h("div", { fontFamily: SANS, fontWeight: 800, fontSize: storia ? 46 : 38, color: CREMA }, `@${c.instagram}`) : null,
-      piede(`${SITO_BREVE}/cantine`, storia ? 36 : 32)));
+      piede(`${SITO_BREVE}/${cantinaPercorso(c)}`, storia ? 36 : 32)));
 }
 
 // ---------- foto: scaricata e rimpicciolita, poi passata a satori come dati ----------

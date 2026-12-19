@@ -31,3 +31,11 @@ export function fotoCantina(c, origine) {
 }
 
 export const origineDi = (req) => `https://${req.headers["x-forwarded-host"] || req.headers.host}`;
+
+// La foto di un evento: la sua, o l'anteprima della pagina dell'evento o dell'organizzatore, o un paesaggio nostro
+export function fotoEvento(e, origine) {
+  const sito = (u) => { try { return new URL(u).origin; } catch { return null; } };
+  const q = (s) => `${origine}/api/foto-cantina?${new URLSearchParams({ sito: s, nome: e.org_nome || "", comune: e.comune || "" })}`;
+  return [e.immagine, ...[e.link, e.fonte_url].map(sito).filter(Boolean).map(q), `${origine}/img/colline.jpg`]
+    .filter((u, i, l) => u && l.indexOf(u) === i);
+}
