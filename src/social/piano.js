@@ -58,6 +58,14 @@ export function eventiDelWeekend(eventi, g, max = 9) {
     .slice(0, max);
 }
 
+// Gli eventi di quel giorno (anche quelli di più giorni che lo comprendono), per la storia "Oggi"
+export function eventiDelGiorno(eventi, g, max = 3) {
+  return (eventi || [])
+    .filter((e) => { const da = giornoRoma(e.inizio), a = e.fine ? giornoRoma(e.fine) : da; return da <= g && a >= g; })
+    .sort((x, y) => String(x.inizio).localeCompare(String(y.inizio)))
+    .slice(0, max);
+}
+
 // "Sab 20" o "Ven 19 – Dom 21" (per gli eventi di più giorni, solo la parte nel weekend)
 export function quandoBreve(e, g) {
   const { venerdi, domenica } = weekendDi(g);

@@ -84,13 +84,13 @@ function copertina(eventi, g, H, finale = false) {
     : storia ? piede("Link in bio  ·  Eventi del weekend", 38) : piede("Scorri per i dettagli  »"));
 }
 
-function slideEvento(e, i, tot, ig, foto = null) {
+function slideEvento(e, i, tot, ig, foto = null, piedeTesto = "Link in bio  ·  Eventi del weekend") {
   const t = tema(e.id);
   const d = dataSlide(e);
   const pillole = [prezzoBreve(e)].filter(Boolean);
   const testa = h("div", { width: "100%", justifyContent: "space-between", alignItems: "center", textShadow: foto ? "0 2px 10px rgba(0,0,0,0.6)" : "none" },
     h("div", { fontFamily: SERIF, fontWeight: 800, fontSize: 46, color: CREMA }, "Bevotoscano"),
-    h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 30, color: foto ? CREMA : t.accento }, `${i} / ${tot}`));
+    tot ? h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 30, color: foto ? CREMA : t.accento }, `${i} / ${tot}`) : null);
   return h("div", { width: 1080, height: 1350, flexDirection: "column", alignItems: "center", background: sfondo(t) },
     // la foto dell'evento in alto, che sfuma nel fondo, con il marchio sopra
     foto ? h("div", { width: 1080, height: 470, position: "relative", flexShrink: 0 },
@@ -111,7 +111,17 @@ function slideEvento(e, i, tot, ig, foto = null) {
       pillole.length ? h("div", { gap: 18, marginTop: 24 }, pillole.map((p) => pillola(p, { chiara: p !== "Gratis", verde: p === "Gratis" }))) : null,
       h("div", { flexGrow: 1 }),
       ig ? h("div", { fontFamily: SANS, fontWeight: 600, fontSize: 32, color: t.accento, marginBottom: 18 }, `@${ig}`) : null,
-      piede("Link in bio  ·  Eventi del weekend", 34)));
+      piede(piedeTesto, 34)));
+}
+
+// La storia "Oggi" (1080x1920): la slide dell'evento, con in cima "Oggi" e la data
+function storiaOggi(e, ig, foto) {
+  const t = tema(e.id);
+  return h("div", { width: 1080, height: 1920, flexDirection: "column", alignItems: "center", background: sfondo(t) },
+    h("div", { flexDirection: "column", alignItems: "center", padding: "230px 0 34px" },
+      h("div", { padding: "12px 34px", borderRadius: 50, background: t.accento, color: VIOLA, fontFamily: SANS, fontWeight: 800, fontSize: 34, letterSpacing: 6 }, "OGGI")),
+    h("div", { width: 1080, height: 1350, flexShrink: 0 }, slideEvento(e, 0, 0, ig, foto, "Link in bio  ·  Eventi")),
+    h("div", { flexGrow: 1 }));
 }
 
 // L'ultima slide del carosello: gli eventi per giorno, una riga ciascuno, e l'invito a segnalarne altri
@@ -268,7 +278,11 @@ export async function fotoComeDati(url, w = 1080, hgt = 980) {
   try {
     const r = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "Mozilla/5.0 (compatible; BevotoscanoSocial/1.0)" } });
     if (!r.ok || !/^image\//.test(r.headers.get("content-type") || "image/")) return null;
-    const buf = await sharp(Buffer.from(await r.arrayBuffer())).rotate().resize(w, hgt, { fit: "cover" }).jpeg({ quality: 82 }).toBuffer();
+    const dati = Buffer.from(await r.arrayBuffer());
+    const { width = 0, height = 0 } = await sharp(dati).metadata();
+    // troppo piccola per lo spazio che deve riempire: verrebbe sgranata, meglio passare alla prossima
+    if (w >= 600 && (width < w * 0.7 || height < hgt * 0.7)) return null;
+    const buf = await sharp(dati).rotate().resize(w, hgt, { fit: "cover" }).jpeg({ quality: 82 }).toBuffer();
     return `data:image/jpeg;base64,${buf.toString("base64")}`;
   } catch { return null; }
 }
@@ -284,5 +298,6 @@ export const immagineOroscopoSegno = (segno, mese, SEGNI) => jpeg(oroscopoSegno(
 export const immagineOroscopoChiusura = (foto) => jpeg(oroscopoChiusura(foto), 1080, 1350);
 export const immagineDetto = (l, foto, piedeTesto) => jpeg(detto(l, foto, piedeTesto), 1080, 1920);
 export const immagineSegnala = (foto) => jpeg(segnala(foto), 1080, 1350);
+export const immagineOggi = (e, ig, foto) => jpeg(storiaOggi(e, ig, foto), 1080, 1920);
 export const immagineEvento = (e, i, tot, ig, foto) => jpeg(slideEvento(e, i, tot, ig, foto), 1080, 1350);
 export const immagineCantina = (c, foto, { storia = true } = {}) => jpeg(cantina(c, foto, storia ? 1920 : 1350), 1080, storia ? 1920 : 1350);
