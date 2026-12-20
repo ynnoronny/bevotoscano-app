@@ -37,7 +37,14 @@ export function fotoCantina(c, origine) {
   return [c.foto, `${origine}/api/foto-cantina?${q}`, `${origine}/img/colline.jpg`].filter(Boolean);
 }
 
-export const origineDi = (req) => `https://${req.headers["x-forwarded-host"] || req.headers.host}`;
+// L'indirizzo da cui Instagram e Facebook scaricano le immagini. Il cron di Vercel chiama l'indirizzo
+// interno del deploy (…vercel.app), che è protetto da login: da lì Instagram riceverebbe la pagina
+// di accesso invece della foto. Quindi fuori dai domini pubblici usiamo sempre bevotoscano.com.
+export const SITO_PUBBLICO = "https://bevotoscano.com";
+export const origineDi = (req) => {
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "");
+  return /(^|\.)bevotoscano\.com$/.test(host) || /^localhost(:\d+)?$/.test(host) ? `https://${host}` : SITO_PUBBLICO;
+};
 
 // La foto di un evento: la sua, o l'anteprima della pagina dell'evento o dell'organizzatore, o un paesaggio nostro
 // Le foto nostre per gli eventi senza foto: 7 diverse, così nella stessa settimana non si ripetono
