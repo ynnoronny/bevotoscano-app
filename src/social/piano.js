@@ -144,9 +144,29 @@ export const daRaccontare = (c) => !c.enoteca && (!c.db || (c.qualificata && !!c
 // Un ordine fisso ma mescolato (non alfabetico), e ogni giorno la successiva: con N cantine
 // si ripete dopo N giorni. Se se ne aggiunge una, l'ordine delle altre non cambia.
 const numero = (s) => [...String(s)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
+// Ordine fisso delle cantine, mescolato per zona: le cantine di ogni zona vengono sparse
+// in modo uniforme su tutto il giro, così due giorni di fila non escono dalla stessa zona
+// (finché una zona non ha più di metà delle cantine).
+const perId = (a, b) => numero(a.id) - numero(b.id) || String(a.id).localeCompare(String(b.id));
+export function ordinePerZona(cantine) {
+  const gruppi = new Map();
+  for (const c of cantine) {
+    const k = String(c.zona || c.comune || "altro").trim().toLowerCase();
+    if (!gruppi.has(k)) gruppi.set(k, []);
+    gruppi.get(k).push(c);
+  }
+  const posti = [];
+  for (const [k, lista] of gruppi) {
+    lista.sort(perId);
+    const scarto = (numero(k) % 997) / 997;
+    lista.forEach((c, j) => posti.push({ c, pos: (j + scarto) / lista.length, k: numero(k) }));
+  }
+  posti.sort((a, b) => a.pos - b.pos || a.k - b.k);
+  return posti.map((p) => p.c);
+}
 export function cantinaDelGiorno(cantine, g = giornoRoma()) {
   if (!cantine?.length) return null;
-  const ordinate = [...cantine].sort((a, b) => numero(a.id) - numero(b.id) || String(a.id).localeCompare(String(b.id)));
+  const ordinate = ordinePerZona(cantine);
   const n = Math.floor(daGiorno(g).getTime() / 86400000);
   return ordinate[n % ordinate.length];
 }
