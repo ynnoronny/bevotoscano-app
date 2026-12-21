@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { salvaContatto, modelliMail, salvaModello, online } from "./api.js";
+import { salvaContatto, modelliMail, salvaModello, risposteLette, online } from "./api.js";
 import { contattiCrm, aggiornaCache, controllaRisposte } from "./crm.js";
 import { fmtData } from "./shared.js";
 import { testoInHtml, compila, saluto, SEGNAPOSTO } from "./firma.js";
@@ -15,9 +15,10 @@ const VISTE = {
   da_fare: ["Da contattare", (c) => !c.contattato_il && !c.risposta_il],
   fatti: ["Contattati", (c) => c.contattato_il && !c.risposta_il],
   risposte: ["Hanno risposto", (c) => c.risposta_il],
+  interessanti: ["⭐ Da tenere d'occhio", (c) => c.interessante],
   tutti: ["Tutti", () => true],
 };
-const VUOTO = { tipo: "cantina", cantina: "", referente: "", comune: "", provincia: "", indirizzo: "", email: "", telefoni: "", instagram: "", sito: "", fonte: "", note: "", contattato_il: null };
+const VUOTO = { interessante: false, opportunita: "", tipo: "cantina", cantina: "", referente: "", comune: "", provincia: "", indirizzo: "", email: "", telefoni: "", instagram: "", sito: "", fonte: "", note: "", contattato_il: null };
 
 // Solo per la modalità prova senza database: i modelli veri stanno nella tabella modelli_mail.
 const MODELLI_PROVA = [
@@ -49,6 +50,11 @@ export default function Produttori({ onEsci }) {
   const [copiato, setCopiato] = useState("");
   const guasto = (e) => (e.message === "sessione" ? onEsci() : setErr(e.message));
 
+  // cosa ha cambiato Claude leggendo le loro risposte (l'ultima per contatto)
+  const [letture, setLetture] = useState({});
+  useEffect(() => {
+    risposteLette().then((l) => setLetture(Object.fromEntries([...(l || [])].reverse().map((r) => [r.contatto_id, r])))).catch(() => {});
+  }, []);
   const [tipo, setTipo] = useState("");
   const [nota, setNota] = useState("");
   useEffect(() => {
@@ -78,6 +84,13 @@ export default function Produttori({ onEsci }) {
       setLista((l) => (c.id ? l.map((x) => (x.id === c.id ? r : x)) : [...l, r]));
       return true;
     } catch (e) { guasto(e); return false; }
+  };
+  // ⭐ realtà che potrebbero lavorare con noi in futuro (es. eventi in prevendita su Bevotoscano)
+  const stella = (c) => {
+    if (c.interessante) return confirm(`Togliere ${c.cantina} da «Da tenere d'occhio»?`) && salva({ id: c.id, interessante: false });
+    const perche = prompt("Perché ci interessa? (facoltativo, es. «fanno eventi, proporre la prevendita»)", c.opportunita || "");
+    if (perche === null) return;
+    salva({ id: c.id, interessante: true, opportunita: perche.trim() || c.opportunita || null });
   };
   const segna = (c, data) => salva({ id: c.id, contattato_il: data ? new Date(`${data}T12:00:00`).toISOString() : null });
   const fatto = (chiave) => { setCopiato(chiave); setTimeout(() => setCopiato((k) => (k === chiave ? "" : k)), 2000); };
@@ -109,7 +122,7 @@ export default function Produttori({ onEsci }) {
   return (
     <>
       <h1 className="page-title">CRM</h1>
-      <p className="muted">Le persone con cui siamo in contatto: cantine, enoteche e organizzatori di eventi, anche se non sono ancora nell'app. Ci entrano con «＋ CRM» dalle schede di Cantine qualificate, Archivio ed Eventi, con «+ Aggiungi contatto», oppure da sole quando rispondono a una nostra mail su info@. <b>Scrivi</b> manda una mail da info@bevotoscano.com con la firma, partendo da un modello o da zero; ne salva una copia in Inviate e spunta <b>Contattato</b> con la data.</p>
+      <p className="muted">Le persone con cui siamo in contatto: cantine, enoteche e organizzatori di eventi, anche se non sono ancora nell'app. Con <b>☆ Segna</b> metti da parte chi potrebbe lavorare con noi in futuro (li trovi in «Da tenere d'occhio»). Quando qualcuno risponde, Claude legge la mail e aggiorna da solo la scheda. Ci entrano con «＋ CRM» dalle schede di Cantine qualificate, Archivio ed Eventi, con «+ Aggiungi contatto», oppure da sole quando rispondono a una nostra mail su info@. <b>Scrivi</b> manda una mail da info@bevotoscano.com con la firma, partendo da un modello o da zero; ne salva una copia in Inviate e spunta <b>Contattato</b> con la data.</p>
       <div className="chips">
         {Object.entries(VISTE).map(([k, [l]]) => (
           <button key={k} className={`chip ${vista === k ? "chip--on" : ""}`} onClick={() => setVista(k)}>{l} ({conta(k)})</button>
@@ -139,8 +152,13 @@ export default function Produttori({ onEsci }) {
                   <span className={`admin-origine ${c.contattato_il ? "admin-verifica--ok" : ""}`}>{c.contattato_il ? `Contattato il ${fmtData(c.contattato_il, false)}` : "Da contattare"}</span>
                   <small className="evento-data">{[c.comune, c.provincia && `(${c.provincia})`].filter(Boolean).join(" ")}</small>
                 </div>
-                <strong className="evento-titolo">{c.cantina}</strong>
+                <div className="row" style={{ justifyContent: "space-between" }}>
+                  <strong className="evento-titolo">{c.cantina}</strong>
+                  <button className="link" title={c.interessante ? "Da tenere d'occhio: tocca per togliere" : "Segna da tenere d'occhio"} onClick={() => stella(c)}>{c.interessante ? "⭐ Da tenere d'occhio" : "☆ Segna"}</button>
+                </div>
+                {c.interessante && c.opportunita && <p className="admin-nota">⭐ {c.opportunita}</p>}
                 {c.risposta_il && <p className="admin-nota">↩ Ha risposto il {fmtData(c.risposta_il)}{c.risposta_oggetto ? `: «${c.risposta_oggetto}»` : ""}. La mail è in Posta info@.</p>}
+                {letture[c.id]?.esito && <p className="admin-nota admin-nota--chiara">✨ Claude ha letto la risposta del {fmtData(letture[c.id].data || letture[c.id].letta_il, false)} e ha aggiornato: {letture[c.id].esito}</p>}
                 <dl className="admin-qualifica">
                   {c.referente && <><dt>Referente</dt><dd>{c.referente}</dd></>}
                   {c.email && <><dt>Email</dt><dd><a className="link" href={`mailto:${c.email}`}>{c.email}</a> <button className="link" onClick={async () => (await copia(c.email)) && fatto(`e${c.id}`)}>{copiato === `e${c.id}` ? "copiata ✓" : "copia"}</button></dd></>}
@@ -241,6 +259,11 @@ function Scheda({ iniziale, onAnnulla, onSalva, err }) {
       <select className="input" aria-label="Tipo" value={v.tipo || "cantina"} onChange={set("tipo")}>
         {Object.entries(TIPI).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
       </select>
+      <label className="admin-check">
+        <input type="checkbox" checked={!!v.interessante} onChange={(e) => setV((x) => ({ ...x, interessante: e.target.checked }))} />
+        ⭐ Da tenere d'occhio (potrebbe lavorare con noi in futuro)
+      </label>
+      {v.interessante && <input className="input" placeholder="Perché ci interessa (es. fanno eventi, proporre la prevendita)" value={v.opportunita || ""} onChange={set("opportunita")} />}
       {campi.map(([k, l]) => <input key={k} className="input" placeholder={l} aria-label={l} value={v[k] || ""} onChange={set(k)} required={k === "cantina"} />)}
       <textarea className="input" rows={4} placeholder="Note (cosa vi siete detti, quando richiamare…)" value={v.note || ""} onChange={set("note")} />
       {err && <p className="error">{err}</p>}

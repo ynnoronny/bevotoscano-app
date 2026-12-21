@@ -1,4 +1,4 @@
-import { contattiProduttori, salvaContatto, posta, registroScanner, online } from "./api.js";
+import { contattiProduttori, salvaContatto, salvaRisposta, posta, registroScanner, online } from "./api.js";
 import { primaEmail } from "./firma.js";
 import { fmtData } from "./shared.js";
 
@@ -13,6 +13,18 @@ export const aggiornaCache = (lista) => { cache = Promise.resolve(lista); };
 const handle = (u) => String(u || "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/[/?].*$/, "").replace(/^@/, "") || null;
 const ms = (x) => (x ? new Date(x).getTime() : 0);
 const stessa = (a, b) => a && b && a.toLowerCase() === b.toLowerCase();
+
+// Spesso risponde una persona dell'azienda da un indirizzo suo (mario@cantina.it invece di info@cantina.it):
+// vale lo stesso dominio dell'email o del sito, tranne le caselle di tutti (gmail, libero…).
+const COMUNI = /^(gmail|googlemail|libero|hotmail|outlook|live|yahoo|icloud|me|alice|tim|tin|virgilio|tiscali|fastwebnet|email|inwind|aruba|pec|legalmail|msn|protonmail)\./i;
+const dominio = (x) => {
+  const d = String(x || "").toLowerCase().replace(/^.*@/, "").replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/[/?#].*$/, "").trim();
+  return d.includes(".") && !COMUNI.test(d) ? d : null;
+};
+const stessoDominio = (c, email) => {
+  const d = dominio(email);
+  return !!d && (d === dominio(primaEmail(c.email)) || d === dominio(c.sito));
+};
 
 export const daAttore = (a) => ({
   cantina: a.nome, tipo: a.tipo === "enoteca" ? "enoteca" : "cantina", comune: a.comune || null, indirizzo: a.indirizzo || null,
@@ -40,6 +52,7 @@ export async function mettiNelCrm(c) {
 
 // Guarda le ultime mail arrivate su info@: chi risponde ed è nel CRM viene segnato "ha risposto";
 // chi risponde a un avviso automatico (cantina aggiunta, evento pubblicato) entra nel CRM.
+// Il testo di ogni risposta nuova va in risposte_mail: Claude lo legge e aggiorna CRM e scheda della cantina.
 export async function controllaRisposte() {
   if (!online()) return { nuove: 0 };
   const lista = [...(await contattiCrm())];
@@ -55,7 +68,7 @@ export async function controllaRisposte() {
   for (const m of mail.sort((a, b) => ms(a.data) - ms(b.data))) {
     const da = m.da?.email;
     if (!da || /@bevotoscano\.com$/i.test(da) || !m.data) continue;
-    let c = lista.find((x) => stessa(primaEmail(x.email), da));
+    let c = lista.find((x) => stessa(primaEmail(x.email), da)) || lista.find((x) => stessoDominio(x, da));
     if (!c) {
       const a = (attori || []).find((x) => stessa(primaEmail(x.email), da) && ms(m.data) > ms(x.avviso_il));
       const e = !a && (eventi || []).find((x) => stessa(primaEmail(x.org_email), da) && ms(m.data) > ms(x.avviso_il));
@@ -64,10 +77,26 @@ export async function controllaRisposte() {
       lista.push(c);
     }
     if (ms(c.risposta_il) >= ms(m.data) || (c.contattato_il && ms(m.data) < ms(c.contattato_il))) continue;
+    await conservaTesto(c, m);
     const r = await salvaContatto({ id: c.id, risposta_il: m.data, risposta_oggetto: m.oggetto });
     lista[lista.findIndex((x) => x.id === c.id)] = r;
     nuove++;
   }
   aggiornaCache(lista);
   return { nuove, lista };
+}
+
+// Legge la mail senza segnarla come letta (in Posta info@ resta da leggere) e ne salva il testo.
+// Se non riesce, la risposta conta lo stesso: il testo si recupera alla prossima.
+async function conservaTesto(c, m) {
+  try {
+    const l = await posta("leggi", { cartella: "INBOX", uid: m.uid, segna: false });
+    await salvaRisposta({
+      contatto_id: c.id, uid: m.uid, da_email: l.da?.email || m.da?.email, da_nome: l.da?.nome || m.da?.nome || null,
+      oggetto: l.oggetto || m.oggetto, data: m.data, testo: (l.testo || l.html.replace(/<[^>]+>/g, " ")).slice(0, 20000),
+    });
+  } catch (e) {
+    if (e.message === "sessione") throw e;
+    console.warn("Testo della risposta non salvato", m.uid, e.message);
+  }
 }
