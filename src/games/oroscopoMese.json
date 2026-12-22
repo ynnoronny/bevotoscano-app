@@ -1,187 +1,187 @@
 {
-  "edizione": "Sole in Sagittario",
-  "dal": "2026-11-22",
-  "al": "2026-12-21",
-  "cielo": "Il Sole entra in Sagittario il 22 novembre. Luna piena in Gemelli il 24 novembre, Luna nuova in Sagittario il 9 dicembre. Mercurio passa dallo Scorpione al Sagittario, Venere dalla Bilancia allo Scorpione, Marte dal Leone alla Vergine. Giove resta in Leone, Saturno in Ariete.",
+  "edizione": "Sole in Capricorno",
+  "dal": "2026-12-21",
+  "al": "2027-01-20",
+  "cielo": "Il Sole entra in Capricorno il 21 dicembre. Luna piena in Cancro il 24 dicembre, Luna nuova in Capricorno il 7 gennaio. Mercurio va dal Sagittario all'Acquario, Venere passa dallo Scorpione al Sagittario, Marte resta in Vergine, Saturno in Ariete e Giove, retrogrado, in Leone.",
   "testi": {
     "ariete": {
-      "titolo": "Saturno ti tiene a stecchetto",
-      "testo": "Saturno nel tuo segno ti fa sudare ogni cosa, ma la fai per bene. Il Sole in Sagittario ti rimette il fuoco nelle gambe: gita fuori porta, dove il vino lo fanno ancora in tre.",
-      "vino": "Un Ciliegiolo giovane, per ricordarti che si può anche ridere.",
+      "titolo": "In cima alla scala, col cappotto",
+      "testo": "Il Sole in Capricorno illumina il lavoro e Saturno nel tuo segno controlla che tu non salti i gradini. Sali piano: anche la vite, prima di fare l'uva, si fa potare.",
+      "vino": "Un Ciliegiolo di Maremma, da stappare quando il capo ha finito di parlare.",
       "affine": {
-        "segno": "sagittario",
-        "nome": "Rosso di frutta e mare",
-        "testo": "Ciliegiolo e Vermentino Nero: due rossi che si stappano senza cerimonie. Col Sole in Sagittario, la gita la organizzate insieme."
+        "segno": "leone",
+        "nome": "Fuoco nel camino",
+        "testo": "Ciliegiolo e Sangiovese, frutto e carattere. Giove in Leone cammina all'indietro e per una volta il re ti aspetta: approfittane."
       },
       "antagonista": {
-        "segno": "capricorno",
-        "nome": "Vino nuovo in botte vecchia",
-        "testo": "Tu vuoi partire ora, il Capricorno vuole aspettare che il vino si faccia. Non insistere: avete tempi di cantina diversi."
+        "segno": "cancro",
+        "nome": "Cenone a due velocità",
+        "testo": "La Luna piena del 24 in Cancro vuole tutti a tavola fino a tardi. Tu alla seconda portata hai già il cappotto addosso."
       }
     },
     "toro": {
-      "titolo": "Venere ti guarda storto, ma poco",
-      "testo": "Venere nel segno opposto fa degli altri il tuo specchio, nel bene e nel male. Marte in Vergine ti dà pazienza da contadino: semina ora, a primavera raccogli.",
-      "vino": "Un Chianti Colline Pisane con l'arrosto della domenica.",
+      "titolo": "Valigia piccola, borsa frigo grande",
+      "testo": "Il Sole in Capricorno ti fa venire voglia di strade nuove, purché in fondo ci sia una trattoria. Marte in Vergine ti aiuta a organizzare: per una volta parti e hai pure prenotato.",
+      "vino": "Un Canaiolo in purezza, da scoprire lontano dal solito tavolo.",
       "affine": {
-        "segno": "vergine",
-        "nome": "Uvaggio della domenica",
-        "testo": "Canaiolo e Vernaccia: rosso morbido e bianco preciso, la tavola è apparecchiata bene. Marte in Vergine vi fa lavorare d'accordo."
+        "segno": "capricorno",
+        "nome": "Radici nella stessa zolla",
+        "testo": "Canaiolo e Foglia Tonda: due rossi di terra che non hanno furia. Col Sole in Capricorno il passo lo detta lui, e ti garba."
       },
       "antagonista": {
-        "segno": "leone",
-        "nome": "Troppo legno",
-        "testo": "Giove in Leone gonfia tutto e il Leone vuole il bicchiere più grande. Tu cerchi il vino buono, lui l'etichetta. Brindate a distanza."
+        "segno": "acquario",
+        "nome": "Ricetta della nonna, rivista",
+        "testo": "Mercurio arriva in Acquario e lui vuole il ragù scomposto. Tu il ragù lo vuoi nel piatto, e tanto."
       }
     },
     "gemelli": {
-      "titolo": "La Luna piena è tutta tua",
-      "testo": "Il 24 la Luna piena cade nel tuo segno: emozioni a fiumi e telefonate a mezzanotte. Il Sole davanti a te riporta un socio, un amore o un amico: ascolta più di quanto parli.",
-      "vino": "Una Malvasia secca, che come te ha due anime.",
+      "titolo": "Sotto il tappo c'è di più",
+      "testo": "Il Sole in Capricorno ti porta in fondo alla cantina, dove stanno i discorsi rimandati. Poi Venere entra in Sagittario, di fronte a te, e qualcuno ha voglia di ascoltarli.",
+      "vino": "Un Vin Santo con la Malvasia dentro, da sorseggiare tra una confidenza e l'altra.",
       "affine": {
         "segno": "acquario",
-        "nome": "Spumante di idee",
-        "testo": "Malvasia e Barsaglina: profumi e curiosità, la serata finisce tardi a parlare di tutto. Con la Luna piena nel tuo segno, chiamalo tu."
+        "nome": "Chiacchiera a lunga fermentazione",
+        "testo": "Mercurio, che è il tuo pianeta, arriva in Acquario. Malvasia e Barsaglina si danno ragione a vicenda fino all'ultimo gotto."
       },
       "antagonista": {
         "segno": "vergine",
-        "nome": "Tappo che non esce",
-        "testo": "Marte entra in Vergine e lei vuole ordine, tu vuoi assaggiare dieci vini. Uno dei due rischia di restare col cavatappi in mano."
+        "nome": "Il conto diviso al centesimo",
+        "testo": "Marte in Vergine le mette in mano la calcolatrice. Tu avevi preso solo un assaggio, anzi quattro, ma chi li conta? Lei."
       }
     },
     "cancro": {
-      "titolo": "Rimettere in ordine la cantina",
-      "testo": "Mese da cassetti, conti e piccole sistemazioni, con Marte in Vergine che ti fa finire le cose. Dalla Luna nuova del 9 parte una routine nuova: un bicchiere in meno, uno buono in più.",
-      "vino": "Un Trebbiano macerato, che sa di casa e di nonni.",
+      "titolo": "Apparecchia per due, anzi venti",
+      "testo": "La Luna piena del 24 è nel tuo segno e il Sole ti sta di fronte: al centro del mese ci sono gli altri. Fai posto a tavola, ma i piatti stavolta li lava qualcun altro.",
+      "vino": "Un Vin Santo col Trebbiano, quello che si tira fuori quando nessuno vuole andare via.",
       "affine": {
         "segno": "scorpione",
-        "nome": "Vin Santo di mezzanotte",
-        "testo": "Trebbiano e Colorino: dolce e scuro, roba da confidenze in cantina. Venere entra in Scorpione e scalda il rapporto."
+        "nome": "Segreti sotto la tovaglia",
+        "testo": "Trebbiano e Colorino: uno accoglie, l'altro custodisce. Venere comincia il mese in Scorpione e tra voi basta un'occhiata."
       },
       "antagonista": {
         "segno": "ariete",
-        "nome": "Bicchiere rovesciato",
-        "testo": "Saturno in Ariete lo rende testardo: lui vuole correre, tu vuoi apparecchiare con calma. Lascia che si stappi da solo."
+        "nome": "Dolce servito prima dell'antipasto",
+        "testo": "Saturno in Ariete lo rende brusco, la Luna piena rende te permaloso. Prima di rispondergli, finisci il bicchiere."
       }
     },
     "leone": {
-      "titolo": "Giove ti fa la corte",
-      "testo": "Giove nel tuo segno ti mette al centro della piazza e il Sole in Sagittario ti dà voglia di festa. Ma non offrire da bere a tutto il paese: un regalo fatto a mano vale dieci comprati.",
-      "vino": "Un Sangiovese in purezza, che non ha bisogno di presentazioni.",
+      "titolo": "Il re passa in cucina",
+      "testo": "Il Sole in Capricorno ti chiede cose piccole fatte bene, e Giove retrogrado nel tuo segno ti fa ripensare ai grandi proclami. Meno discorsi dal balcone, più mestoli in mano.",
+      "vino": "Un Morellino di Scansano, Sangiovese alla buona per i giorni feriali.",
       "affine": {
         "segno": "sagittario",
-        "nome": "Gran Riserva in viaggio",
-        "testo": "Sangiovese e Vermentino Nero: un rosso che si fa portare in giro. Il Sole in Sagittario e Giove nel tuo segno vi fanno brillare insieme."
+        "nome": "Brindisi senza motivo",
+        "testo": "Venere entra in Sagittario e porta allegria. Sangiovese e Vermentino Nero, colline e costa: la scusa per brindare la trovate dopo."
       },
       "antagonista": {
-        "segno": "scorpione",
-        "nome": "Duello di decanter",
-        "testo": "Venere in Scorpione lo rende geloso del tuo palco. Lui vuole i segreti, tu gli applausi. Meglio due tavoli diversi."
+        "segno": "toro",
+        "nome": "Due galli, un solo arrosto",
+        "testo": "Giove retrogrado ti fa rimuginare, il Toro intanto non si sposta di un centimetro. Sangiovese e Canaiolo si intendono in botte, voi meno."
       }
     },
     "vergine": {
-      "titolo": "Marte ti rimbocca le maniche",
-      "testo": "Marte entra nel tuo segno e torni a fare dieci cose al giorno, tutte a garbo. Il Sole ti tira verso casa: non scappare dalle cene di dicembre, ci trovi più di quel che pensi.",
-      "vino": "Una Vernaccia di San Gimignano, minerale e senza fronzoli.",
+      "titolo": "Lascia stare la lista, bimbi",
+      "testo": "Il Sole in Capricorno ti invita a giocare e Marte nel tuo segno ci mette l'energia. Attenzione solo a non fare il verbale della tombola: ci si diverte anche a caso.",
+      "vino": "Una Vernaccia di San Gimignano Riserva, perché anche il divertimento merita metodo.",
       "affine": {
         "segno": "capricorno",
-        "nome": "Annata di precisione",
-        "testo": "Vernaccia e Foglia Tonda: vitigni da lavoro serio, che danno il meglio con pazienza. Marte nel tuo segno vi fa costruire qualcosa."
+        "nome": "Filari dritti col righello",
+        "testo": "Vernaccia e Foglia Tonda: serietà in vigna e battute a denti stretti. Sole da lui e Marte da te, insieme siete una squadra."
       },
       "antagonista": {
         "segno": "sagittario",
-        "nome": "Vendemmia in ritardo",
-        "testo": "Il Sole in Sagittario lo porta in giro per sagre, tu vorresti finire il lavoro in vigna. Fissate prima chi guida."
+        "nome": "Mappa contro naso",
+        "testo": "Venere in Sagittario lo fa partire senza indirizzo. Tu hai stampato il percorso in tre copie, e la cantina intanto chiude."
       }
     },
     "bilancia": {
-      "titolo": "Parole che pesano il giusto",
-      "testo": "Venere passa in Scorpione: meno vetrina, più sostanza, anche nei soldi. Il Sole in Sagittario ti riempie l'agenda di incontri: è il mese buono per riallacciare un rapporto.",
-      "vino": "Un rosso col Mammolo dentro, elegante e profumato di viola.",
+      "titolo": "Casa tua, regole tue",
+      "testo": "Il Sole in Capricorno ti riporta tra le mura di casa, a scegliere cosa tenere e cosa no. Saturno di fronte a te chiede risposte chiare: \"vediamo\" non vale più.",
+      "vino": "Un Nobile di Montepulciano con un po' di Mammolo, elegante anche in ciabatte.",
       "affine": {
         "segno": "acquario",
-        "nome": "Rosato di festa",
-        "testo": "Mammolo e Barsaglina: profumo di viola e voglia di novità. Una cena insieme sistema anche le cose rimaste a metà."
+        "nome": "Viola fuori stagione",
+        "testo": "Mercurio arriva in Acquario e i discorsi si fanno belli. Mammolo e Barsaglina: due uve rare che si trovano senza cercarsi."
       },
       "antagonista": {
-        "segno": "capricorno",
-        "nome": "Etichetta storta",
-        "testo": "Il Capricorno conta le bottiglie, tu sistemi i bicchieri. In un mese di feste, discutere su chi paga il conto non conviene."
+        "segno": "cancro",
+        "nome": "Troppi cuochi, un solo tegame",
+        "testo": "Con la Luna piena del 24 il Cancro difende la ricetta di famiglia. Tu volevi solo cambiare le candele. Cambiale l'anno prossimo."
       }
     },
     "scorpione": {
-      "titolo": "Venere bussa alla tua porta",
-      "testo": "Venere entra nel tuo segno e diventi magnetico, più del solito. Il Sole parla di soldi: compra meno, compra meglio, e dalla Luna nuova del 9 lascia andare il superfluo.",
-      "vino": "Un Colorino scuro e profondo, da bere a lume di candela.",
+      "titolo": "Poche parole, ma d'annata",
+      "testo": "Il Sole in Capricorno ti scioglie la lingua, a modo tuo: tre frasi, tutte a segno. Venere parte nel tuo segno e poi va in Sagittario: di' le cose belle prima che si freddi la cena.",
+      "vino": "Un rosso fatto col governo all'uso toscano, dove il Colorino dice la sua senza alzare la voce.",
       "affine": {
-        "segno": "pesci",
-        "nome": "Fondo di bottiglia",
-        "testo": "Colorino e Ansonica: profondità e mare, un abbinamento che non si spiega ma funziona. Venere nel tuo segno vi avvicina."
+        "segno": "cancro",
+        "nome": "Lume acceso in cantina",
+        "testo": "La Luna piena del 24 in Cancro ti fa abbassare la guardia. Colorino e Trebbiano: tu porti l'ombra, lui la coperta."
       },
       "antagonista": {
-        "segno": "leone",
-        "nome": "Brindisi a voce troppo alta",
-        "testo": "Giove in Leone gli fa occupare tutta la tavola. Tu bevi in silenzio, lui vuole il discorso. Non rubargli il bicchiere."
+        "segno": "acquario",
+        "nome": "Segreto detto al megafono",
+        "testo": "Mercurio in Acquario lo fa parlare con tutti, anche dei fatti tuoi. Colorino e Barsaglina: stesso rosso scuro, altra discrezione."
       }
     },
     "sagittario": {
-      "titolo": "Buon compleanno, viandante",
-      "testo": "Il Sole è nel tuo segno e la Luna nuova del 9 ti apre un anno nuovo, con voglia di partire. Marte in Vergine però ricorda: prima la vendemmia, poi la festa.",
-      "vino": "Un Vermentino Nero della costa, libero come te.",
+      "titolo": "Conta i tappi, poi riparti",
+      "testo": "Il Sole in Capricorno ti fa guardare nel portafoglio e in dispensa, due posti che di solito eviti. Per fortuna Venere entra nel tuo segno e ti rende simpatico anche coi conti in mano.",
+      "vino": "Un Vermentino Nero col cacciucco: il mare in tavola senza fare il pieno.",
       "affine": {
-        "segno": "leone",
-        "nome": "Toscana in purezza",
-        "testo": "Vermentino Nero e Sangiovese: costa e colline, il giro completo. Giove in Leone vi fa sognare in grande, e il Sole è nel tuo segno."
+        "segno": "ariete",
+        "nome": "Partenza senza freno a mano",
+        "testo": "Vermentino Nero e Ciliegiolo: due rossi che non stanno fermi. Saturno in Ariete stavolta gli fa controllare anche le gomme."
       },
       "antagonista": {
         "segno": "vergine",
-        "nome": "Scheda tecnica",
-        "testo": "Marte in Vergine lo fa diventare pignolo: ti chiede gradi, rese e solfiti mentre tu vuoi solo partire. Portalo almeno alla prima tappa."
+        "nome": "Multa per eccesso di entusiasmo",
+        "testo": "Marte in Vergine le affila la matita rossa. Tu racconti la gita, lei corregge i chilometri. Offrile da bere e cambia discorso."
       }
     },
     "capricorno": {
-      "titolo": "Il mese che prepara il tuo",
-      "testo": "Il Sole nel segno prima del tuo ti chiede di rallentare e dormire di più. È tempo di potare e chiudere le pratiche dell'anno: a gennaio si riparte.",
-      "vino": "Un Vin Santo dopo cena, lento come i pensieri buoni.",
+      "titolo": "Auguri, testa dura",
+      "testo": "Il Sole è nel tuo segno e la Luna nuova del 7 gennaio, anche lei da te, apre una pagina pulita. Scrivici un proposito solo e poi festeggia, che a lavorare ti riesce già bene.",
+      "vino": "Una Foglia Tonda in purezza: data per persa, tornata più forte, praticamente la tua biografia.",
       "affine": {
         "segno": "vergine",
-        "nome": "Cantina in ordine",
-        "testo": "Foglia Tonda e Vernaccia: due vitigni rari che non hanno fretta. Con Marte in Vergine il lavoro fatto insieme viene bene."
+        "nome": "Potatura a quattro mani",
+        "testo": "Marte in Vergine lavora per te mentre il Sole ti fa gli auguri. Foglia Tonda e Vernaccia: poche parole e filari perfetti."
       },
       "antagonista": {
         "segno": "ariete",
-        "nome": "Vino tolto troppo presto",
-        "testo": "Saturno in Ariete lo rende impaziente con te. Lui stappa, tu dici che non è pronto. Avete ragione tutti e due, ma non stasera."
+        "nome": "Forbici contro accetta",
+        "testo": "Saturno in Ariete e Sole da te: due capi per una vigna sola. Tu poti gemma per gemma, lui ha già fatto la legna."
       }
     },
     "acquario": {
-      "titolo": "Gli amici prima di tutto",
-      "testo": "Il Sole in Sagittario accende amici e progetti di gruppo, e Giove opposto porta una proposta che non ti aspettavi. Con la Luna piena del 24 ti vengono le idee migliori.",
-      "vino": "Una Barsaglina, rara come le tue idee.",
+      "titolo": "Letargo con vista sulle idee",
+      "testo": "Il Sole in Capricorno ti vuole un po' in disparte, come un vino che riposa al buio. Poi Mercurio arriva nel tuo segno e ti torna la parola: prepara le orecchie altrui.",
+      "vino": "Una Barsaglina delle colline di Massa-Carrara, da bere in pochi e ascoltando il silenzio.",
       "affine": {
-        "segno": "gemelli",
-        "nome": "Assaggio alla cieca",
-        "testo": "Barsaglina e Malvasia: vitigni curiosi per gente curiosa. La Luna piena in Gemelli il 24 accende la conversazione."
+        "segno": "bilancia",
+        "nome": "Conversazione in punta di calice",
+        "testo": "Barsaglina e Mammolo: tu porti la stranezza, la Bilancia il garbo. Con Mercurio nel tuo segno, gli inviti scrivili tu."
       },
       "antagonista": {
         "segno": "scorpione",
-        "nome": "Bottiglia nascosta",
-        "testo": "Venere in Scorpione lo fa chiudere in cantina coi suoi segreti. Tu vuoi aprire tutto a tutti. Lascia stare la chiave."
+        "nome": "Interrogatorio al terzo bicchiere",
+        "testo": "Venere comincia il mese in Scorpione e lui vuole sapere tutto di te. Tu rispondi con una teoria sui lieviti. Pari e patta."
       }
     },
     "pesci": {
-      "titolo": "Il lavoro chiede la tua voce",
-      "testo": "Il Sole in alto nel tuo cielo mette in vista il lavoro: fatti avanti, anche se ti costa. A metà dicembre regalati una giornata al mare d'inverno.",
-      "vino": "Un'Ansonica dell'Isola del Giglio, salina e sognante.",
+      "titolo": "Tavolata lunga, orologio in tasca",
+      "testo": "Il Sole in Capricorno ti riempie la casa di amici, compresi quelli che dovevano passare solo un attimo. Marte di fronte a te chiede puntualità: almeno al brindisi, arrivaci.",
+      "vino": "Un'Ansonica dell'Argentario, per portare un po' d'estate alla tavolata d'inverno.",
       "affine": {
         "segno": "cancro",
-        "nome": "Brodo e bicchiere della nonna",
-        "testo": "Ansonica e Trebbiano: bianchi di casa e di mare. Un pranzo lungo vi ricorda che il vino buono si beve in compagnia."
+        "nome": "Onda lunga del cenone",
+        "testo": "Ansonica e Trebbiano, mare e cucina di casa. Con la Luna piena del 24 in Cancro vi commuovete pure davanti ai crostini."
       },
       "antagonista": {
         "segno": "sagittario",
-        "nome": "Corriera persa",
-        "testo": "Il Sole in Sagittario lo vuole sempre altrove, tu volevi restare al caldo. Mettetevi d'accordo prima, o qualcuno resta in piazza."
+        "nome": "Bussola nel secchiello del ghiaccio",
+        "testo": "Venere in Sagittario lo riempie di programmi e tu dici sì a tutti. Poi lui parte davvero, e tu eri ancora a guardare il mare."
       }
     }
   }
