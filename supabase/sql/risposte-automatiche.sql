@@ -27,3 +27,10 @@ $$);
 alter table public.contatti_produttori add column if not exists risposto_il timestamptz;  -- quando Ronny ha risposto dal CRM (o "non serve")
 alter table public.risposte_mail add column if not exists automatica boolean not null default false; -- fuori ufficio, chiusure
 -- Rimbalzo temporaneo (casella piena): email_rimbalzata = 'temporaneo:<email>' fa ripartire la mail una volta allo stesso indirizzo.
+
+-- 25/12 (Ronny: ricercare ogni volta che una mail torna indietro, anche con strade non convenzionali). Già eseguito.
+alter table public.scanner_attori
+  add column if not exists email_provate text[] not null default '{}',   -- indirizzi tornati indietro: mai più da usare
+  add column if not exists ricerca_email_il timestamptz,
+  add column if not exists ricerca_email_tentativi int not null default 0,
+  add column if not exists ricerca_email_note text;                       -- strade già provate

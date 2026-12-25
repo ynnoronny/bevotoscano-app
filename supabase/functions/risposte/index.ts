@@ -54,7 +54,7 @@ const AUTOMATICA_OGGETTO = /^(auto|automatic reply|risposta automatica|out of of
 const AUTOMATICA_INTESTAZIONE = /^(auto-submitted:\s*auto-(replied|generated)|x-autoreply:|x-autorespond:)/im;
 const EMAIL = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
 
-type Attore = { id: number; nome: string; tipo: string; comune: string | null; indirizzo: string | null; email: string | null; telefono: string | null; instagram: string | null; sito: string | null; avviso_il: string | null; email_rimbalzata: string | null };
+type Attore = { id: number; nome: string; tipo: string; comune: string | null; indirizzo: string | null; email: string | null; telefono: string | null; instagram: string | null; sito: string | null; avviso_il: string | null; email_rimbalzata: string | null; email_provate: string[] | null };
 type Contatto = { id: number; cantina: string; email: string | null; sito: string | null; attore_id: number | null; contattato_il: string | null; risposta_il: string | null };
 
 const handle = (u: unknown) => String(u || "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/[/?].*$/, "").replace(/^@/, "") || null;
@@ -97,7 +97,7 @@ Deno.serve(async (req) => {
   // Chi abbiamo scritto: CRM e cantine che hanno ricevuto l'avviso.
   const [contatti, attori]: [Contatto[], Attore[]] = await Promise.all([
     db("contatti_produttori?select=id,cantina,email,sito,attore_id,contattato_il,risposta_il"),
-    db("scanner_attori?or=(avviso_il.not.is.null,email_rimbalzata.not.is.null)&select=id,nome,tipo,comune,indirizzo,email,telefono,instagram,sito,avviso_il,email_rimbalzata&limit=5000"),
+    db("scanner_attori?or=(avviso_il.not.is.null,email_rimbalzata.not.is.null)&select=id,nome,tipo,comune,indirizzo,email,telefono,instagram,sito,avviso_il,email_rimbalzata,email_provate&limit=5000"),
   ]);
   const perEmail = (lista: { email: string | null }[], e: string) => lista.find((x) => minuscolo(primaEmail(x.email)) === e);
   const perDominio = <T extends { email: string | null; sito?: string | null }>(lista: T[], e: string) => {
@@ -142,7 +142,12 @@ Deno.serve(async (req) => {
             if (prova) continue;
             await db("risposte_mail?on_conflict=uid", { method: "POST", prefer: "resolution=ignore-duplicates,return=minimal",
               body: { uid, tipo: "rimbalzo", attore_id: a?.id || (k && k.attore_id) || null, contatto_id: (k && k.id) || null, da_email: e, da_nome: a?.nome || (k && k.cantina), oggetto, data, testo: testo.slice(0, 4000) } });
-            if (a) await db(`scanner_attori?id=eq.${a.id}`, { method: "PATCH", prefer: "return=minimal", body: { email_rimbalzata: e, rimbalzo_il: data } });
+            // l'indirizzo finisce tra quelli da non usare più; Claude stanotte ne cerca un altro
+            if (a) {
+              const provate = [...new Set([...(a.email_provate || []), e])];
+              await db(`scanner_attori?id=eq.${a.id}`, { method: "PATCH", prefer: "return=minimal", body: { email_rimbalzata: e, rimbalzo_il: data, email_provate: provate } });
+              a.email_provate = provate;
+            }
             break; // una mail tornata indietro = un indirizzo
           }
           visto = uid;
@@ -179,7 +184,9 @@ Deno.serve(async (req) => {
   const ora = adessoInItalia();
   const inOrario = giornoDiLavoro(ora) && ora.minuti >= 9 * 60 + 30 && ora.minuti <= 18 * 60;
   const modello = (await db("modelli_mail?chiave=eq.cantina_aggiunta&select=*"))?.[0];
-  const daRimandare = attori.filter((a) => a.email_rimbalzata && primaEmail(a.email) && minuscolo(primaEmail(a.email)) !== minuscolo(a.email_rimbalzata));
+  const daRimandare = attori.filter((a) => a.email_rimbalzata && primaEmail(a.email) && minuscolo(primaEmail(a.email)) !== minuscolo(a.email_rimbalzata)
+    // mai a un indirizzo già tornato indietro (tranne il riprova dopo un problema temporaneo)
+    && (a.email_rimbalzata.startsWith("temporaneo:") || !(a.email_provate || []).map(minuscolo).includes(minuscolo(primaEmail(a.email)))));
   if (daRimandare.length && modello && (inOrario || prova)) {
     // solo chi non ha già avuto il rimando dopo l'ultimo rimbalzo
     const righe: { id: number; rimbalzo_il: string; rimandata_il: string | null; stato: string }[] =
