@@ -1,0 +1,24 @@
+-- 25/12/2026 · Risposte e mail tornate indietro lette in automatico (thread "Aggiornare le cantine dalle risposte mail").
+-- Già eseguito sul database. Solo aggiunte, si può rilanciare.
+-- Edge Function "risposte" ogni ora; Claude (routine notturna) legge risposte_mail: docs/routine-risposte-mail.md.
+
+alter table public.risposte_mail
+  add column if not exists tipo text not null default 'risposta',   -- risposta | rimbalzo
+  add column if not exists attore_id bigint references public.scanner_attori(id) on delete set null;
+alter table public.risposte_mail alter column contatto_id drop not null;
+
+alter table public.scanner_attori
+  add column if not exists email_rimbalzata text,      -- l'indirizzo da cui la mail è tornata indietro
+  add column if not exists rimbalzo_il timestamptz,
+  add column if not exists rimandata_il timestamptz;   -- quando è ripartita la mail all'indirizzo nuovo
+
+insert into public.scanner_regole (nome, testo) values ('risposte_ultimo_uid', '0') on conflict (nome) do nothing;
+
+-- Ogni ora, alle :07 (la funzione manda i rimandi solo nei giorni feriali non festivi, 9:30-18 ora italiana).
+select cron.schedule('risposte', '7 * * * *', $$
+  select net.http_post(
+    url := 'https://davnmxhgoxvtoypdrjkz.supabase.co/functions/v1/risposte',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-chiave', public.lotto_mattina_chiave()),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 300000)
+$$);
