@@ -1,6 +1,6 @@
 // Supabase Edge Function "lotto-mattina": pubblica il lotto di cantine preparato la sera prima
 // e manda a ognuna la mail "cantina aggiunta" (modello in Produttori > Modelli mail).
-// La chiama solo il lavoro pg_cron "lotto-mattina" (lun-ven, dalle 9:30 ora italiana) con la chiave
+// La chiama solo il lavoro pg_cron "lotto-mattina" (lun-ven non festivi, dalle 9:30 ora italiana) con la chiave
 // che sta nel Vault del database. Regole in Scanner > Regole:
 //   pubblicazione_auto = attiva | ferma      interruttore generale
 //   lotto_prossimo     = N                    il lotto da pubblicare ("Lotto N ·" nella nota admin)
@@ -38,8 +38,19 @@ function adessoInItalia() {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short", hour12: false })
     .formatToParts(new Date()).map((x) => [x.type, x.value]));
   const settimana = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[p.weekday as string] || 0;
-  return { giorno: `${p.year}-${p.month}-${p.day}`, settimana, minuti: Number(p.hour) * 60 + Number(p.minute) };
+  return { anno: Number(p.year), giorno: `${p.year}-${p.month}-${p.day}`, mmgg: `${p.month}-${p.day}`, settimana, minuti: Number(p.hour) * 60 + Number(p.minute) };
 }
+
+// Festivi (decisione di Ronny del 25/12: solo giorni feriali): niente lotto né mail. Il lotto preparato aspetta il primo giorno utile.
+// Stessa lista della funzione "risposte".
+function pasquetta(anno: number) {
+  const a = anno % 19, b = Math.floor(anno / 100), c = anno % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mese = Math.floor((h + l - 7 * m + 114) / 31), giorno = ((h + l - 7 * m + 114) % 31) + 1;
+  const x = new Date(Date.UTC(anno, mese - 1, giorno + 1));
+  return `${String(x.getUTCMonth() + 1).padStart(2, "0")}-${String(x.getUTCDate()).padStart(2, "0")}`;
+}
+const FESTIVI = ["01-01", "01-06", "04-25", "05-01", "06-02", "08-15", "11-01", "12-08", "12-24", "12-25", "12-26", "12-31"];
 
 // Invia da info@ (SMTP Aruba, porta 465) e mette una copia in "Posta inviata", come la funzione "posta".
 function creaInvio(password: string) {
@@ -85,6 +96,7 @@ Deno.serve(async (req) => {
   if (!(n > 0)) return salta("lotto_prossimo non impostato");
   if (!prova) {
     if (ora.settimana > 5) return salta("sabato o domenica");
+    if (FESTIVI.includes(ora.mmgg) || ora.mmgg === pasquetta(ora.anno)) return salta("giorno festivo");
     if (ora.minuti < 9 * 60 + 25 || ora.minuti > 10 * 60 + 30) return salta(`fuori orario (${Math.floor(ora.minuti / 60)}:${String(ora.minuti % 60).padStart(2, "0")})`);
   }
 

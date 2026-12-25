@@ -11,7 +11,11 @@ import { mandaMail, dimenticaModelli } from "./avvisi.js";
 
 const TIPI = { cantina: "Cantina", enoteca: "Enoteca", evento: "Evento", altro: "Altro" };
 const ORIGINI = { manuale: "Inserito da te", archivio: "Dall'archivio", evento: "Da un evento", risposta: "Ha risposto a una nostra mail" };
+// Da rispondere: ha scritto dopo la nostra ultima risposta, e non è una risposta automatica (fuori ufficio, chiusure).
+const daRispondere = (c, x) => !!c.risposta_il && (!c.risposto_il || c.risposto_il < c.risposta_il) && !x?.automatica;
+const modificato = (x) => x?.esito && !/^niente|risposta automatica|solo auguri/i.test(x.esito);
 const VISTE = {
+  rispondere: ["✉️ Da rispondere", daRispondere],
   da_fare: ["Da contattare", (c) => !c.contattato_il && !c.risposta_il],
   fatti: ["Contattati", (c) => c.contattato_il && !c.risposta_il],
   risposte: ["Hanno risposto", (c) => c.risposta_il],
@@ -43,7 +47,7 @@ export default function Produttori({ onEsci }) {
   const [lista, setLista] = useState(null);
   const [modelli, setModelli] = useState(online() ? null : MODELLI_PROVA);
   const [err, setErr] = useState("");
-  const [vista, setVista] = useState("da_fare");
+  const [vista, setVista] = useState("rispondere");
   const [cerca, setCerca] = useState("");
   const [modifica, setModifica] = useState(null);
   const [scrivi, setScrivi] = useState(null);
@@ -53,6 +57,7 @@ export default function Produttori({ onEsci }) {
   // cosa ha cambiato Claude leggendo le loro risposte (l'ultima per contatto)
   const [letture, setLetture] = useState({});
   useEffect(() => {
+    // l'ultima risposta di ognuno (la lista arriva dalla più recente)
     risposteLette().then((l) => setLetture(Object.fromEntries([...(l || [])].reverse().map((r) => [r.contatto_id, r])))).catch(() => {});
   }, []);
   const [tipo, setTipo] = useState("");
@@ -104,7 +109,8 @@ export default function Produttori({ onEsci }) {
 
   if (scrivi) {
     return <Scrivi c={scrivi} modelli={modelli || []} onAnnulla={() => setScrivi(null)} onSessione={onEsci}
-      onInviata={async () => { await segna(scrivi, oggi()); setScrivi(null); }} />;
+      lettura={letture[scrivi.id]} rispondi={daRispondere(scrivi, letture[scrivi.id])}
+      onInviata={async () => { await salva({ id: scrivi.id, contattato_il: new Date().toISOString(), risposto_il: new Date().toISOString() }); setScrivi(null); }} />;
   }
   if (modifica) {
     return <Scheda iniziale={modifica} onAnnulla={() => setModifica(null)} onSalva={async (c) => (await salva(c)) && setModifica(null)} err={err} />;
@@ -113,9 +119,9 @@ export default function Produttori({ onEsci }) {
   const tutte = lista || [];
   const q = cerca.trim().toLowerCase();
   const delTipo = tutte.filter((c) => !tipo || (c.tipo || "cantina") === tipo);
-  const conta = (v) => delTipo.filter(VISTE[v][1]).length;
+  const conta = (v) => delTipo.filter((c) => VISTE[v][1](c, letture[c.id])).length;
   const visibili = delTipo
-    .filter(VISTE[vista]?.[1] || (() => true))
+    .filter((c) => (VISTE[vista]?.[1] || (() => true))(c, letture[c.id]))
     .sort((a, b) => String(b.risposta_il || "").localeCompare(String(a.risposta_il || "")))
     .filter((c) => !q || `${c.cantina} ${c.referente || ""} ${c.comune || ""} ${c.email || ""}`.toLowerCase().includes(q));
 
@@ -143,7 +149,7 @@ export default function Produttori({ onEsci }) {
             </select>
           </div>
           {!lista && <p className="muted">Carico…</p>}
-          {lista && visibili.length === 0 && <p className="muted">{vista === "da_fare" ? "Nessuno da contattare: tutti sentiti." : "Niente qui."}</p>}
+          {lista && visibili.length === 0 && <p className="muted">{vista === "da_fare" ? "Nessuno da contattare: tutti sentiti." : vista === "rispondere" ? "Nessuna risposta in attesa." : "Niente qui."}</p>}
           <div className="list">
             {visibili.map((c) => (
               <article key={c.id} className="card stack">
@@ -158,7 +164,9 @@ export default function Produttori({ onEsci }) {
                 </div>
                 {c.interessante && c.opportunita && <p className="admin-nota">⭐ {c.opportunita}</p>}
                 {c.risposta_il && <p className="admin-nota">↩ Ha risposto il {fmtData(c.risposta_il)}{c.risposta_oggetto ? `: «${c.risposta_oggetto}»` : ""}. La mail è in Posta info@.</p>}
-                {letture[c.id]?.esito && <p className="admin-nota admin-nota--chiara">✨ Claude ha letto la risposta del {fmtData(letture[c.id].data || letture[c.id].letta_il, false)} e ha aggiornato: {letture[c.id].esito}</p>}
+                {modificato(letture[c.id]) && <p className="admin-nota admin-nota--chiara">✏️ <b>Abbiamo modificato la scheda</b> con la loro risposta del {fmtData(letture[c.id].data || letture[c.id].letta_il, false)}: {letture[c.id].esito}. Diglielo quando rispondi.</p>}
+                {letture[c.id] && !modificato(letture[c.id]) && letture[c.id].esito && <p className="admin-nota admin-nota--chiara">Claude ha letto la risposta: {letture[c.id].esito}.</p>}
+                {letture[c.id] && !letture[c.id].letta_il && <p className="admin-nota admin-nota--chiara">Claude legge la risposta stanotte e aggiorna la scheda.</p>}
                 <dl className="admin-qualifica">
                   {c.referente && <><dt>Referente</dt><dd>{c.referente}</dd></>}
                   {c.email && <><dt>Email</dt><dd><a className="link" href={`mailto:${c.email}`}>{c.email}</a> <button className="link" onClick={async () => (await copia(c.email)) && fatto(`e${c.id}`)}>{copiato === `e${c.id}` ? "copiata ✓" : "copia"}</button></dd></>}
@@ -177,7 +185,9 @@ export default function Produttori({ onEsci }) {
                     Contattato
                   </label>
                   {c.contattato_il && <input className="input" type="date" style={{ maxWidth: 170 }} value={giorno(c.contattato_il)} max={oggi()} onChange={(e) => e.target.value && segna(c, e.target.value)} />}
-                  {c.email && <button className="btn btn--primary" onClick={() => setScrivi(c)}>Scrivi</button>}
+                  {c.email && daRispondere(c, letture[c.id]) && <button className="btn btn--primary" onClick={() => setScrivi(c)}>Rispondi</button>}
+                  {daRispondere(c, letture[c.id]) && <button className="link" onClick={() => salva({ id: c.id, risposto_il: new Date().toISOString() })}>Non serve rispondere</button>}
+                  {c.email && !daRispondere(c, letture[c.id]) && <button className="btn btn--primary" onClick={() => setScrivi(c)}>Scrivi</button>}
                   {c.email && invito && <button className="link" onClick={() => copiaInvito(c)}>{copiato === `t${c.id}` ? "Invito copiato ✓" : "Copia invito"}</button>}
                   <button className="link" onClick={() => setModifica(c)}>Modifica</button>
                 </div>
@@ -275,10 +285,12 @@ function Scheda({ iniziale, onAnnulla, onSalva, err }) {
 // La mail parte dalla funzione "posta" (SMTP di Aruba, info@): testo semplice + versione HTML con la firma.
 
 // Una mail a un contatto: da un modello (si può ritoccare) o scritta da zero.
-function Scrivi({ c, modelli, onAnnulla, onInviata, onSessione }) {
-  const scelte = [...modelli, LIBERA];
+function Scrivi({ c, modelli, onAnnulla, onInviata, onSessione, lettura, rispondi }) {
+  const RISPOSTA = { chiave: "risposta", nome: "Risposta", oggetto: `Re: ${String(c.risposta_oggetto || "").replace(/^((re|r|i|fwd?|aw|auto|risposta automatica)\s*:\s*)+/i, "")}`,
+    testo: `{saluto},\n\ngrazie per la risposta.${modificato(lettura) ? `\n\nAbbiamo già aggiornato la vostra scheda${c.attore_id ? " ({link})" : ""} con quello che ci avete scritto.` : ""}\n\n\n\nA presto,\nRonny` };
+  const scelte = rispondi ? [RISPOSTA, ...modelli, LIBERA] : [...modelli, LIBERA];
   const prepara = (m) => ({ a: c.email || "", chiave: m.chiave, ...compila(m, valoriContatto(c)) });
-  const [v, setV] = useState(() => prepara(scelte.find((m) => m.chiave === (!c.contattato_il && /marianna/i.test(c.fonte || "") ? "invito_beta" : "")) || LIBERA));
+  const [v, setV] = useState(() => prepara(rispondi ? RISPOSTA : scelte.find((m) => m.chiave === (!c.contattato_il && /marianna/i.test(c.fonte || "") ? "invito_beta" : "")) || LIBERA));
   const [toccata, setToccata] = useState(false);
   const [stato, setStato] = useState("");
   const set = (k) => (e) => { setToccata(true); setV((x) => ({ ...x, [k]: e.target.value })); };
@@ -305,7 +317,9 @@ function Scrivi({ c, modelli, onAnnulla, onInviata, onSessione }) {
   return (
     <div className="stack form">
       <button className="link" onClick={() => (!toccata || confirm("Lasciare la mail senza inviarla?")) && onAnnulla()}>← Torna ai contatti</button>
-      <h1 className="section-title">Scrivi a {c.cantina}</h1>
+      <h1 className="section-title">{rispondi ? "Rispondi a" : "Scrivi a"} {c.cantina}</h1>
+      {rispondi && <p className="admin-nota">↩ Ti hanno scritto il {fmtData(c.risposta_il)}{c.risposta_oggetto ? `: «${c.risposta_oggetto}»` : ""}. La loro mail è in Posta info@.</p>}
+      {modificato(lettura) && <p className="admin-nota admin-nota--chiara">✏️ Abbiamo già modificato la scheda: {lettura.esito}.</p>}
       <select className="input" aria-label="Modello" value={v.chiave} onChange={(e) => scegli(e.target.value)}>
         {scelte.map((m) => <option key={m.chiave} value={m.chiave}>{m.chiave ? `Modello: ${m.nome}` : "Mail libera (la scrivi tu)"}</option>)}
       </select>

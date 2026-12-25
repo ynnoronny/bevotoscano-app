@@ -8,7 +8,8 @@
 //      contatto nel CRM (entra da solo se non c'era) con risposta_il.
 //    La mail resta "da leggere" in Posta info@.
 //    Di notte Claude (routine) legge risposte_mail: aggiorna le schede e, per i rimbalzi, cerca un'email nuova.
-// 2) Rimandi: alle cantine con un'email nuova trovata dopo un rimbalzo rimanda la mail "cantina aggiunta",
+// 2) Rimandi: alle cantine con un'email nuova trovata dopo un rimbalzo rimanda la mail "cantina aggiunta"
+//    (per riprovare lo stesso indirizzo dopo un problema temporaneo, Claude scrive email_rimbalzata = 'temporaneo:<email>'),
 //    una volta per indirizzo, solo nei giorni feriali non festivi tra le 9:30 e le 18 ora italiana.
 // Con {"prova": true} dice cosa farebbe, senza cambiare né mandare nulla.
 import { ImapFlow } from "npm:imapflow@2.11.0";
@@ -48,6 +49,9 @@ const dominio = (x: unknown) => {
 };
 const RIMBALZO_DA = /mailer-daemon|postmaster|mail delivery|delivery subsystem|mail-daemon/i;
 const RIMBALZO_OGGETTO = /undeliver|undelivered|delivery status|delivery fail|failure notice|returned mail|non recapitat|mancata consegna|impossibile recapitare|rejected|message not delivered|delivery has failed|nicht zustellbar/i;
+// Risposte automatiche (fuori ufficio, chiusure): entrano nel CRM ma non sono "da rispondere".
+const AUTOMATICA_OGGETTO = /^(auto|automatic reply|risposta automatica|out of office|fuori ufficio|abwesenheit|r[ée]ponse automatique)|chiusura per|christmas closure|closed for/i;
+const AUTOMATICA_INTESTAZIONE = /^(auto-submitted:\s*auto-(replied|generated)|x-autoreply:|x-autorespond:)/im;
 const EMAIL = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
 
 type Attore = { id: number; nome: string; tipo: string; comune: string | null; indirizzo: string | null; email: string | null; telefono: string | null; instagram: string | null; sito: string | null; avviso_il: string | null; email_rimbalzata: string | null };
@@ -156,7 +160,7 @@ Deno.serve(async (req) => {
           if (!k) { k = (await db("contatti_produttori", { method: "POST", body: daAttore(a), prefer: "return=representation" }))[0] as Contatto; contatti.push(k); }
         }
         await db("risposte_mail?on_conflict=uid", { method: "POST", prefer: "resolution=ignore-duplicates,return=minimal",
-          body: { uid, tipo: "risposta", contatto_id: k!.id, attore_id: k!.attore_id || a?.id || null, da_email: da, da_nome: p.from?.name || null, oggetto, data, testo } });
+          body: { uid, tipo: "risposta", automatica: AUTOMATICA_OGGETTO.test(oggetto) || AUTOMATICA_INTESTAZIONE.test(sorgente.split(/\r?\n\r?\n/)[0]), contatto_id: k!.id, attore_id: k!.attore_id || a?.id || null, da_email: da, da_nome: p.from?.name || null, oggetto, data, testo } });
         if (!k!.risposta_il || data > k!.risposta_il) {
           await db(`contatti_produttori?id=eq.${k!.id}`, { method: "PATCH", prefer: "return=minimal", body: { risposta_il: data, risposta_oggetto: oggetto } });
           k!.risposta_il = data;

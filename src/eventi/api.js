@@ -356,8 +356,8 @@ export async function salvaRisposta(r) {
   if (!online()) return;
   return rest("risposte_mail?on_conflict=uid", { method: "POST", body: r, token: await token(), prefer: "resolution=ignore-duplicates,return=minimal" });
 }
-// Le risposte già passate da Claude, con cosa ha cambiato (le ultime per prime).
+// Le risposte arrivate (le ultime per prime): se Claude le ha già lette, cosa ha cambiato; se erano automatiche.
 export async function risposteLette() {
   if (!online()) return [];
-  return rest("risposte_mail?letta_il=not.is.null&select=contatto_id,oggetto,data,letta_il,esito&order=letta_il.desc", { token: await token() });
+  return rest("risposte_mail?tipo=eq.risposta&contatto_id=not.is.null&select=contatto_id,oggetto,data,letta_il,esito,automatica&order=data.desc", { token: await token() });
 }

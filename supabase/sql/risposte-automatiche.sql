@@ -22,3 +22,8 @@ select cron.schedule('risposte', '7 * * * *', $$
     body := '{}'::jsonb,
     timeout_milliseconds := 300000)
 $$);
+
+-- 25/12 (dopo): CRM "Da rispondere" e risposte automatiche. Già eseguito.
+alter table public.contatti_produttori add column if not exists risposto_il timestamptz;  -- quando Ronny ha risposto dal CRM (o "non serve")
+alter table public.risposte_mail add column if not exists automatica boolean not null default false; -- fuori ufficio, chiusure
+-- Rimbalzo temporaneo (casella piena): email_rimbalzata = 'temporaneo:<email>' fa ripartire la mail una volta allo stesso indirizzo.
