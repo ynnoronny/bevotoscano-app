@@ -85,14 +85,15 @@ export function creaPosta({ ImapFlow, nodemailer, PostalMime, cfg }) {
       });
     },
 
-    async leggi({ cartella = "INBOX", uid }) {
+    // segna: false = la legge il CRM in automatico, la mail resta "da leggere" per Ronny.
+    async leggi({ cartella = "INBOX", uid, segna = true }) {
       return conImap(async (c) => {
         const lock = await c.getMailboxLock(cartella);
         try {
           const m = await c.fetchOne(String(uid), { source: true, flags: true }, { uid: true });
           if (!m) throw new Error("Mail non trovata");
           const p = await PostalMime.parse(m.source);
-          if (!m.flags?.has("\\Seen")) await c.messageFlagsAdd(String(uid), ["\\Seen"], { uid: true });
+          if (segna !== false && !m.flags?.has("\\Seen")) await c.messageFlagsAdd(String(uid), ["\\Seen"], { uid: true });
           return {
             uid,
             da: persona(p.from),

@@ -349,3 +349,15 @@ export async function segnaAvviso(tabella, id) {
   if (!online()) return;
   return rest(`${tabella}?id=eq.${id}`, { method: "PATCH", body: { avviso_il: new Date().toISOString() }, token: await token(), prefer: "return=minimal" });
 }
+
+// ---------- risposte su info@ che Claude legge per aggiornare le schede (solo admin) ----------
+// Il testo della risposta, salvato una volta sola per mail (uid IMAP).
+export async function salvaRisposta(r) {
+  if (!online()) return;
+  return rest("risposte_mail?on_conflict=uid", { method: "POST", body: r, token: await token(), prefer: "resolution=ignore-duplicates,return=minimal" });
+}
+// Le risposte arrivate (le ultime per prime): se Claude le ha già lette, cosa ha cambiato; se erano automatiche.
+export async function risposteLette() {
+  if (!online()) return [];
+  return rest("risposte_mail?tipo=eq.risposta&contatto_id=not.is.null&select=contatto_id,oggetto,data,letta_il,esito,automatica&order=data.desc", { token: await token() });
+}
