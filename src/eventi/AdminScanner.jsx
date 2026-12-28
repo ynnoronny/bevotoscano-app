@@ -6,6 +6,7 @@ import { DIMENSIONI } from "../fasce.js";
 import { descrizioneVera } from "../racconto.js";
 import { avvisa } from "./avvisi.js";
 import BottoneCrm from "./BottoneCrm.jsx";
+import { Dettagli } from "./Dettagli.jsx";
 
 // Le parti del gestionale che lavorano con lo scanner automatico (vedi docs/SCANNER.md):
 // cantine ed enoteche da approvare, notizie per il blog, registro e regole dello scanner.
@@ -432,7 +433,7 @@ export function Notizie({ onEsci }) {
 
 // I dettagli strutturati della notizia (vini, aziende, punteggi). Si usa anche nel blog.
 // Con "cantine" (nel blog) l'azienda diventa il link alla sua scheda, se la mostriamo.
-export { Dettagli } from "./Dettagli.jsx";
+export { Dettagli };
 
 // ---------- Registro dello scanner (sola lettura) e regole ----------
 
